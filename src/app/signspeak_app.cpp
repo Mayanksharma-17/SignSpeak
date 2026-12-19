@@ -153,8 +153,6 @@ Result<isl::TranslationSnapshot> SignSpeakApp::SubmitLandmarkFrame(
 
   std::array<float, isl::kModelFeatureDim> features{};
   if (!extractor_.Extract(frame, swap_hands, features)) {
-    // No hands active -> keep sequence intact but pause active clip accumulation.
-    classifier_.ResetClip();
     auto snap = translator_.CurrentSnapshot(p.value().primary_language, p.value().secondary_language);
     snap.left_hand_ok = left_ok;
     snap.right_hand_ok = right_ok;
@@ -162,7 +160,7 @@ Result<isl::TranslationSnapshot> SignSpeakApp::SubmitLandmarkFrame(
     return Result<isl::TranslationSnapshot>::Ok(std::move(snap));
   }
 
-  auto pred = classifier_.PushAndPredict(features);
+  auto pred = classifier_.PredictFrame(features);
   if (!pred.ready) {
     auto snap = translator_.CurrentSnapshot(p.value().primary_language, p.value().secondary_language);
     snap.left_hand_ok = left_ok;
@@ -250,7 +248,6 @@ Result<void> SignSpeakApp::ResetActiveSentence(const std::string& token) {
   auto uid = auth_.ValidateSession(token);
   if (!uid) return Result<void>::Fail(uid.error().code, uid.error().message);
   extractor_.Reset();
-  classifier_.ResetClip();
   translator_.Reset();
   return Result<void>::Ok();
 }

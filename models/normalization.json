@@ -1,0 +1,16 @@
+{
+  "input_shape": [
+    1,
+    42,
+    3
+  ],
+  "steps": [
+    "Detect up to 2 hands with MediaPipe Hand Landmarker (21 landmarks each).",
+    "Convert every landmark to pixel units: X = x * image_width, Y = y * image_height, Z = z * image_width.",
+    "Sort the hands by the wrist X (landmark 0), smallest first.",
+    "Stack the points: first hand rows 0-20, second hand rows 21-41; a missing hand stays all zeros.",
+    "centre = mean of the detected points (x, y, z); subtract it from every detected point.",
+    "scale = max(abs(detected points - centre)) + 1e-6; divide every detected point by it.",
+    "Feed the (42, 3) array (batch of 1) to the model; output = probabilities in labels.json order."
+  ]
+}

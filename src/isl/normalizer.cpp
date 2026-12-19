@@ -8,7 +8,6 @@ namespace signspeak::isl {
 namespace {
 
 constexpr float kMinShoulderWidth = 1e-4f;
-constexpr std::size_t kMedianWindow = 15;
 
 void NormalizeHand(const HandLandmarks& src, const Point3& center, float inv_scale,
                    float min_visibility, bool& mask_out,
@@ -27,17 +26,14 @@ void NormalizeHand(const HandLandmarks& src, const Point3& center, float inv_sca
   }
 }
 
-float MedianOf(std::vector<float> vals) {
-  if (vals.empty()) return 0.0f;
-  const std::size_t mid = vals.size() / 2;
-  std::nth_element(vals.begin(), vals.begin() + static_cast<std::ptrdiff_t>(mid), vals.end());
-  return vals[mid];
-}
-
-void WriteNormalizedPoint(const Point3& p, const Point3& center, float inv_scale, float* dst) {
-  dst[0] = (p.x - center.x) * inv_scale;
-  dst[1] = (p.y - center.y) * inv_scale;
-  dst[2] = (p.z - center.z) * inv_scale;
+std::array<Point3, kHandLandmarkCount> ToPixelHand(const HandLandmarks& src, float w, float h,
+                                                   bool mirror_x) {
+  std::array<Point3, kHandLandmarkCount> out{};
+  for (std::size_t i = 0; i < kHandLandmarkCount; ++i) {
+    const float nx = mirror_x ? (1.0f - src.points[i].x) : src.points[i].x;
+    out[i] = Point3{nx * w, src.points[i].y * h, src.points[i].z * w};
+  }
+  return out;
 }
 
 }  // namespace
@@ -66,78 +62,59 @@ NormalizedFrame NormalizeFrame(const LandmarkFrame& frame, float min_visibility)
 
 FeatureExtractor::FeatureExtractor(float min_visibility) : min_visibility_(min_visibility) {}
 
-void FeatureExtractor::Reset() {
-  center_history_.clear();
-  width_history_.clear();
-}
-
-bool FeatureExtractor::Extract(const LandmarkFrame& frame, bool swap_hands,
+bool FeatureExtractor::Extract(const LandmarkFrame& frame, bool mirror_selfie,
                                std::array<float, kModelFeatureDim>& out) {
   out.fill(0.0f);
 
-  // Update running median shoulder center & width when shoulders are observed.
-  if (frame.shoulders_valid) {
-    const float dx = frame.right_shoulder.x - frame.left_shoulder.x;
-    const float dy = frame.right_shoulder.y - frame.left_shoulder.y;
-    const float dz = frame.right_shoulder.z - frame.left_shoulder.z;
-    const float w = std::sqrt(dx * dx + dy * dy + dz * dz);
-    if (w >= kMinShoulderWidth) {
-      Point3 c{
-          0.5f * (frame.left_shoulder.x + frame.right_shoulder.x),
-          0.5f * (frame.left_shoulder.y + frame.right_shoulder.y),
-          0.5f * (frame.left_shoulder.z + frame.right_shoulder.z),
-      };
-      center_history_.push_back(c);
-      width_history_.push_back(w);
-      if (center_history_.size() > kMedianWindow) center_history_.pop_front();
-      if (width_history_.size() > kMedianWindow) width_history_.pop_front();
-    }
-  }
-
-  if (width_history_.empty()) return false;
-
-  std::vector<float> xs, ys, zs;
-  xs.reserve(center_history_.size());
-  ys.reserve(center_history_.size());
-  zs.reserve(center_history_.size());
-  for (const auto& p : center_history_) {
-    xs.push_back(p.x);
-    ys.push_back(p.y);
-    zs.push_back(p.z);
-  }
-  const Point3 center{MedianOf(xs), MedianOf(ys), MedianOf(zs)};
-  const float width = MedianOf(std::vector<float>(width_history_.begin(), width_history_.end()));
-  if (width < kMinShoulderWidth) return false;
-  const float inv_scale = 1.0f / width;
-
-  const HandLandmarks& left_src = swap_hands ? frame.right_hand : frame.left_hand;
-  const HandLandmarks& right_src = swap_hands ? frame.left_hand : frame.right_hand;
-  const bool left_ok = left_src.present && left_src.visibility >= min_visibility_;
-  const bool right_ok = right_src.present && right_src.visibility >= min_visibility_;
+  const bool left_ok = frame.left_hand.present && frame.left_hand.visibility >= min_visibility_;
+  const bool right_ok = frame.right_hand.present && frame.right_hand.visibility >= min_visibility_;
   if (!left_ok && !right_ok) return false;
 
-  // [0..62]: left_hand (21x3)
-  if (left_ok) {
+  const float w = (frame.image_width > 1.0f) ? frame.image_width : 480.0f;
+  const float h = (frame.image_height > 1.0f) ? frame.image_height : 360.0f;
+
+  std::vector<std::array<Point3, kHandLandmarkCount>> hands;
+  hands.reserve(2);
+  if (left_ok) hands.push_back(ToPixelHand(frame.left_hand, w, h, mirror_selfie));
+  if (right_ok) hands.push_back(ToPixelHand(frame.right_hand, w, h, mirror_selfie));
+
+  // Sort detected hands by wrist X (landmark 0), smallest first per normalization.json.
+  if (hands.size() == 2 && hands[1][0].x < hands[0][0].x) {
+    std::swap(hands[0], hands[1]);
+  }
+
+  // Mean centre of detected points only (21 for 1 hand, 42 for 2 hands).
+  double sx = 0.0, sy = 0.0, sz = 0.0;
+  const std::size_t n_pts = hands.size() * kHandLandmarkCount;
+  for (const auto& hand : hands) {
+    for (const auto& pt : hand) {
+      sx += pt.x;
+      sy += pt.y;
+      sz += pt.z;
+    }
+  }
+  const float inv_n = 1.0f / static_cast<float>(n_pts);
+  const float cx = static_cast<float>(sx) * inv_n;
+  const float cy = static_cast<float>(sy) * inv_n;
+  const float cz = static_cast<float>(sz) * inv_n;
+
+  float max_abs = 0.0f;
+  for (const auto& hand : hands) {
+    for (const auto& pt : hand) {
+      max_abs = std::max(max_abs, std::fabs(pt.x - cx));
+      max_abs = std::max(max_abs, std::fabs(pt.y - cy));
+      max_abs = std::max(max_abs, std::fabs(pt.z - cz));
+    }
+  }
+  const float inv_scale = 1.0f / (max_abs + 1e-6f);
+
+  for (std::size_t h_idx = 0; h_idx < hands.size(); ++h_idx) {
+    const std::size_t base = h_idx * kHandLandmarkCount * kModelCoordsPerPoint;
     for (std::size_t i = 0; i < kHandLandmarkCount; ++i) {
-      WriteNormalizedPoint(left_src.points[i], center, inv_scale, &out[i * 3]);
+      out[base + i * 3 + 0] = (hands[h_idx][i].x - cx) * inv_scale;
+      out[base + i * 3 + 1] = (hands[h_idx][i].y - cy) * inv_scale;
+      out[base + i * 3 + 2] = (hands[h_idx][i].z - cz) * inv_scale;
     }
-  }
-  // [63..125]: right_hand (21x3)
-  if (right_ok) {
-    for (std::size_t i = 0; i < kHandLandmarkCount; ++i) {
-      WriteNormalizedPoint(right_src.points[i], center, inv_scale, &out[63 + i * 3]);
-    }
-  }
-  // [126..140]: pose_head_idx [0,7,8,9,10] (5x3)
-  for (std::size_t i = 0; i < kPoseHeadLandmarkCount; ++i) {
-    if (frame.pose_head_valid[i]) {
-      WriteNormalizedPoint(frame.pose_head[i], center, inv_scale, &out[126 + i * 3]);
-    }
-  }
-  // [141..146]: pose_shoulders [11,12] (2x3)
-  if (frame.shoulders_valid) {
-    WriteNormalizedPoint(frame.left_shoulder, center, inv_scale, &out[141]);
-    WriteNormalizedPoint(frame.right_shoulder, center, inv_scale, &out[144]);
   }
   return true;
 }

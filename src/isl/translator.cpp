@@ -65,6 +65,7 @@ Result<void> GlossTranslator::LoadLexicon(const std::string& lexicon_path) {
   }
 
   lexicon_.clear();
+  spelled_words_.clear();
   const auto& signs = root["signs"];
   for (const auto& key : signs.getMemberNames()) {
     const auto& obj = signs[key];
@@ -75,6 +76,20 @@ Result<void> GlossTranslator::LoadLexicon(const std::string& lexicon_path) {
     w.category = obj.get("category", "daily").asString();
     if (!w.ta.empty() && !w.en.empty()) {
       lexicon_[NormalizeToken(key)] = std::move(w);
+    }
+  }
+  const auto& spelled = root["spelled_words"];
+  if (spelled.isObject()) {
+    for (const auto& key : spelled.getMemberNames()) {
+      const auto& obj = spelled[key];
+      if (!obj.isObject()) continue;
+      LexiconWord w;
+      w.ta = obj.get("ta", "").asString();
+      w.en = obj.get("en", "").asString();
+      w.category = obj.get("category", "daily").asString();
+      if (!w.ta.empty() && !w.en.empty()) {
+        spelled_words_[NormalizeToken(key)] = std::move(w);
+      }
     }
   }
   return Result<void>::Ok();
@@ -141,7 +156,43 @@ void GlossTranslator::PopulateTextFromSequence(TranslationSnapshot& snap,
     return;
   }
 
-  // Fallback: compose natural bilingual words from the 260-class lexicon.
+  // Assemble fingerspelled characters (1-9, A-Z) seamlessly into words/numbers when all tokens are 1 char.
+  bool all_single_chars = !sequence_.empty();
+  for (const auto& tok : sequence_) {
+    if (tok.size() != 1) {
+      all_single_chars = false;
+      break;
+    }
+  }
+  if (all_single_chars) {
+    std::string word_en;
+    for (const auto& tok : sequence_) {
+      word_en.push_back(static_cast<char>(std::toupper(static_cast<unsigned char>(tok[0]))));
+    }
+    const std::string word_key = NormalizeToken(word_en);
+    if (auto sit = spelled_words_.find(word_key); sit != spelled_words_.end()) {
+      snap.primary_text = (primary_lang == "ta") ? sit->second.ta : sit->second.en;
+      snap.secondary_text = (secondary_lang == "ta") ? sit->second.ta : sit->second.en;
+      snap.category = sit->second.category;
+      snap.sentence_complete = true;
+      return;
+    }
+    std::string ta_text = word_en;
+    std::string cat = "letter";
+    if (sequence_.size() == 1) {
+      if (auto it = lexicon_.find(sequence_[0]); it != lexicon_.end()) {
+        ta_text = it->second.ta + " (" + word_en + ")";
+        cat = it->second.category;
+      }
+    }
+    snap.primary_text = (primary_lang == "ta") ? ta_text : word_en;
+    snap.secondary_text = (secondary_lang == "ta") ? ta_text : word_en;
+    snap.category = cat;
+    snap.sentence_complete = false;
+    return;
+  }
+
+  // Multi-word lexicon fallback.
   std::string ta_joined;
   std::string en_joined;
   std::string cat = "daily";

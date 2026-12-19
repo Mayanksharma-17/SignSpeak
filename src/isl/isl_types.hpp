@@ -8,8 +8,9 @@
 namespace signspeak::isl {
 
 constexpr std::size_t kHandLandmarkCount = 21;
-constexpr std::size_t kPoseHeadLandmarkCount = 5;  // MediaPipe Pose [0, 7, 8, 9, 10]
-constexpr std::size_t kModelFeatureDim = 147;      // 21*3 + 21*3 + 5*3 + 2*3
+constexpr std::size_t kModelNumLandmarks = 42;     // 2 hands x 21 landmarks
+constexpr std::size_t kModelCoordsPerPoint = 3;   // (x, y, z)
+constexpr std::size_t kModelFeatureDim = kModelNumLandmarks * kModelCoordsPerPoint;  // 126
 
 struct Point3 {
   float x = 0.0f;
@@ -23,14 +24,14 @@ struct HandLandmarks {
   std::array<Point3, kHandLandmarkCount> points{};
 };
 
-/// Single camera frame payload sent from MediaPipe / LiteRT into C++.
+/// Single camera frame payload sent from MediaPipe Hand Landmarker into C++.
 struct LandmarkFrame {
   int64_t timestamp_ms = 0;
+  float image_width = 480.0f;
+  float image_height = 360.0f;
   Point3 left_shoulder{};
   Point3 right_shoulder{};
   bool shoulders_valid = false;
-  std::array<Point3, kPoseHeadLandmarkCount> pose_head{};
-  std::array<bool, kPoseHeadLandmarkCount> pose_head_valid{};
   HandLandmarks left_hand{};
   HandLandmarks right_hand{};
 };
@@ -65,7 +66,7 @@ struct PhraseEntry {
   bool quick_speak = false;
 };
 
-/// Flat, UI-agnostic state snapshot emitted to Kotlin / Compose / preview UI.
+/// Flat, UI-agnostic state snapshot emitted to Kotlin / Android / preview UI.
 struct TranslationSnapshot {
   bool left_hand_ok = false;
   bool right_hand_ok = false;

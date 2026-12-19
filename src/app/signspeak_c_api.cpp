@@ -370,25 +370,10 @@ char* ss_call_json(SignSpeakHandle* h, const char* request_json) {
   if (action == "predict_landmarks") {
     signspeak::isl::LandmarkFrame frame;
     frame.timestamp_ms = req.get("timestamp_ms", 0).asInt64();
+    frame.image_width = req.get("image_width", 480.0f).asFloat();
+    frame.image_height = req.get("image_height", 360.0f).asFloat();
     ParseHand(req["left_hand"], frame.left_hand);
     ParseHand(req["right_hand"], frame.right_hand);
-    const auto& head = req["pose_head"];
-    if (head.isArray() && head.size() >= signspeak::isl::kPoseHeadLandmarkCount) {
-      for (std::size_t i = 0; i < signspeak::isl::kPoseHeadLandmarkCount; ++i) {
-        const auto& pt = head[static_cast<Json::ArrayIndex>(i)];
-        if (pt.isArray() && pt.size() >= 3) {
-          frame.pose_head_valid[i] = true;
-          frame.pose_head[i] = {pt[0].asFloat(), pt[1].asFloat(), pt[2].asFloat()};
-        }
-      }
-    }
-    const auto& ls = req["left_shoulder"];
-    const auto& rs = req["right_shoulder"];
-    if (ls.isArray() && ls.size() >= 3 && rs.isArray() && rs.size() >= 3) {
-      frame.shoulders_valid = true;
-      frame.left_shoulder = {ls[0].asFloat(), ls[1].asFloat(), ls[2].asFloat()};
-      frame.right_shoulder = {rs[0].asFloat(), rs[1].asFloat(), rs[2].asFloat()};
-    }
     const bool swap_hands = req.get("swap_hands", app.config().isl.mirror_selfie_hands).asBool();
     auto r = app.SubmitLandmarkFrame(token, frame, swap_hands);
     if (!r) return DupString(Serialize(FailJson(r.error())));

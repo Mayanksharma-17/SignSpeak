@@ -581,8 +581,9 @@
   .vf-box {
     position: relative;
     width: 100%;
-    aspect-ratio: 4 / 3;
-    max-height: 280px;
+    aspect-ratio: 3 / 4;
+    min-height: 360px;
+    max-height: 450px;
     border-radius: 18px;
     border: 1px solid var(--border);
     background: var(--surface);
@@ -592,12 +593,23 @@
     justify-content: center;
   }
   .vf-video {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: none;
   }
-  .vf-video.mirrored { transform: scaleX(-1); }
+  .vf-overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    display: none;
+    z-index: 2;
+  }
+  .vf-video.mirrored, .vf-overlay.mirrored { transform: scaleX(-1); }
   .vf-bracket {
     position: absolute;
     width: 16px;
@@ -899,21 +911,22 @@
 
       <div class="vf-box">
         <video id="cam-video" class="vf-video mirrored" autoplay playsinline muted></video>
-        <div id="cam-placeholder" style="padding:18px;text-align:center;">
+        <canvas id="cam-overlay" class="vf-overlay mirrored"></canvas>
+        <div id="cam-placeholder" style="padding:18px;text-align:center;z-index:1;">
           <div style="font-size:15px;font-weight:700;" id="cam-placeholder-title">Live ISL Camera</div>
-          <div class="subtitle" style="font-size:12px;" id="cam-placeholder-sub">Tap Start Camera for real-time 2-hand sign recognition, or pick from all 260 trained signs below.</div>
+          <div class="subtitle" style="font-size:12px;" id="cam-placeholder-sub">Tap Start Camera for real-time 21-point hand tracking (1–9, A–Z), or tap any sign below.</div>
         </div>
         <div class="vf-bracket vf-tl"></div><div class="vf-bracket vf-tr"></div>
         <div class="vf-bracket vf-bl"></div><div class="vf-bracket vf-br"></div>
-        <div class="vf-hud" id="vf-hud">L · R · IDLE</div>
+        <div class="vf-hud" id="vf-hud" style="z-index:3;">L · R · IDLE</div>
       </div>
 
       <div class="card" style="display:flex;flex-direction:column;gap:8px;padding:12px;">
         <div class="row">
-          <span class="section-label" id="live-picker-label">260 Trained Signs</span>
+          <span class="section-label" id="live-picker-label">35 Trained Signs (1–9, A–Z)</span>
           <span class="section-label" id="live-topk" style="color:var(--ink-2);text-transform:none;"></span>
         </div>
-        <input class="sign-search" id="sign-search" placeholder="Search 260 signs (e.g. hospital, doctor, வணக்கம்)…" oninput="renderSignPad()" />
+        <input class="sign-search" id="sign-search" placeholder="Search 35 signs (1–9, A–Z, தமிழ்)…" oninput="renderSignPad()" />
         <div class="sign-tray" id="demo-gloss-pad"></div>
       </div>
 
@@ -1172,10 +1185,11 @@ let state = {
   touchStartY: null,
   voices: [],
   warnedMissingTaVoice: false,
+  ttsAudio: null,
+  lastAutoSpokenText: "",
   camRunning: false,
   camStream: null,
   mpHands: null,
-  mpPose: null,
   camTimer: null,
 };
 
@@ -1224,34 +1238,51 @@ function updateVoiceStatusLabel() {
   const el = document.getElementById("voice-status-sub");
   if (!el || !state.prefs) return;
   const lang = state.prefs.primary_language || "ta";
-  const v = pickVoiceForLang(lang);
-  if (lang === "ta" && !v) {
-    el.textContent = "Browser has no Tamil voice pack (works natively on Android TTS)";
-  } else if (v) {
-    el.textContent = `Active voice: ${v.name} (${v.lang})`;
-  } else {
-    el.textContent = "Plays sample in your primary language";
-  }
+  el.textContent = lang === "ta"
+    ? "Active voice: Tamil (தமிழ் ta-IN) · auto-recites incoming text"
+    : "Active voice: English (en-IN) · auto-recites incoming text";
 }
 
-function speak(text, lang) {
-  if (!text || !("speechSynthesis" in window)) return;
-  const targetLang = lang || (state.prefs ? state.prefs.primary_language : "ta");
+function cleanSpeechText(text, lang) {
+  const raw = (text || "").trim();
+  if (!raw || raw === "—") return "";
+  if (lang === "ta") {
+    // Strip trailing ASCII parenthetical (e.g. "ஏ (A)" -> "ஏ") when speaking Tamil.
+    return raw.replace(/\s*\([A-Z0-9]+\)\s*$/g, "").trim() || raw;
+  }
+  return raw;
+}
+
+function speakViaSynthesis(text, targetLang, rate) {
+  if (!("speechSynthesis" in window)) return;
   window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   const voice = pickVoiceForLang(targetLang);
   if (voice) u.voice = voice;
   u.lang = targetLang === "ta" ? "ta-IN" : "en-IN";
-  u.rate = state.prefs ? state.prefs.speech_speed : 1.0;
-
-  if (targetLang === "ta" && !voice && !state.warnedMissingTaVoice) {
-    state.warnedMissingTaVoice = true;
-    showToast("No Tamil voice pack on desktop browser; Android speaks Tamil natively");
-  }
-  u.onerror = () => {
-    if (targetLang === "ta") showToast("Tamil TTS unavailable on this browser");
-  };
+  u.rate = rate;
   window.speechSynthesis.speak(u);
+}
+
+function speak(text, lang) {
+  const targetLang = (lang || (state.prefs ? state.prefs.primary_language : "ta")).toLowerCase() === "ta" ? "ta" : "en";
+  const spoken = cleanSpeechText(text, targetLang);
+  if (!spoken) return;
+  const rate = state.prefs ? Number(state.prefs.speech_speed || 1.0) : 1.0;
+
+  if (state.ttsAudio) {
+    state.ttsAudio.pause();
+    state.ttsAudio = null;
+  }
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+
+  const url = `/api/tts?lang=${encodeURIComponent(targetLang)}&text=${encodeURIComponent(spoken)}`;
+  const audio = new Audio(url);
+  audio.playbackRate = Math.min(1.5, Math.max(0.75, rate));
+  state.ttsAudio = audio;
+  audio.play().catch(() => {
+    speakViaSynthesis(spoken, targetLang, rate);
+  });
 }
 
 function testVoice() {
@@ -1322,6 +1353,8 @@ function applyThemeAndLabels() {
   if (tgMirror) tgMirror.classList.toggle("on", getMirrorHands());
   const camVid = document.getElementById("cam-video");
   if (camVid) camVid.classList.toggle("mirrored", getMirrorHands());
+  const camOverlay = document.getElementById("cam-overlay");
+  if (camOverlay) camOverlay.classList.toggle("mirrored", getMirrorHands());
   updateVoiceStatusLabel();
   renderQuickSpeak();
   renderSignPad();
@@ -1661,8 +1694,8 @@ function renderSignPad() {
   const lang = state.prefs ? state.prefs.primary_language : "ta";
   const list = state.lexicon.filter((item) => {
     if (!q) return true;
-    return item.gloss.includes(q) || item.en.toLowerCase().includes(q) || item.ta.includes(q);
-  }).slice(0, q ? 40 : 24);
+    return item.gloss.toLowerCase().includes(q) || item.en.toLowerCase().includes(q) || item.ta.includes(q);
+  }).slice(0, 40);
   pad.innerHTML = list.map((item) =>
     `<button class="chip ta" onclick="pushGloss('${item.gloss}')">${item[lang] || item.en} <span style="opacity:0.55;font-size:11px;">(${item.gloss})</span></button>`
   ).join("") || `<span class="subtitle" style="font-size:12px;">No matching sign</span>`;
@@ -1674,10 +1707,8 @@ function applyTranslationSnapshot(r) {
   document.getElementById("live-conf").textContent = r.confidence > 0 ? `${Math.round(r.confidence * 100)}%` : "";
   const hud = document.getElementById("vf-hud");
   if (hud) {
-    const l = r.left_hand_ok ? "L ✓" : "L ·";
-    const rv = r.right_hand_ok ? "R ✓" : "R ·";
-    const buf = r.frames_buffered ? ` · ${r.frames_buffered}/${state.seqLen || 30}` : "";
-    hud.textContent = `${l}  ${rv}${buf}`;
+    const hCount = (r.left_hand_ok ? 1 : 0) + (r.right_hand_ok ? 1 : 0);
+    hud.textContent = hCount > 0 ? `21-PT × ${hCount} · ${r.inference_ms ? r.inference_ms.toFixed(1) + 'ms' : 'LIVE'}` : "Show hand in frame · 21 pts";
   }
   const topkEl = document.getElementById("live-topk");
   if (topkEl) {
@@ -1690,13 +1721,17 @@ function applyTranslationSnapshot(r) {
   ).join("");
   document.getElementById("live-primary").textContent = r.primary_text || "—";
   document.getElementById("live-secondary").textContent = (state.prefs && state.prefs.show_bilingual_subtitle) ? (r.secondary_text || "") : "";
-  if (r.sentence_complete && state.prefs && state.prefs.auto_speak && r.primary_text) {
-    speak(r.primary_text, r.primary_lang);
+
+  // Auto-recite whenever new recognized text arrives (Tamil or English based on user's primary language).
+  const autoOn = !state.prefs || state.prefs.auto_speak !== false;
+  if (autoOn && r.primary_text && r.primary_text !== state.lastAutoSpokenText && (r.state === "sign_locked" || r.sentence_complete)) {
+    state.lastAutoSpokenText = r.primary_text;
+    speak(r.primary_text, r.primary_lang || (state.prefs ? state.prefs.primary_language : "ta"));
   }
 }
 
 async function pushGloss(gloss) {
-  const r = await rpc({ action: "submit_gloss", token: state.token, gloss, confidence: 0.94, repeat: 4 });
+  const r = await rpc({ action: "submit_gloss", token: state.token, gloss, confidence: 0.96, repeat: 3 });
   if (!r.ok) return;
   applyTranslationSnapshot(r);
 }
@@ -1709,23 +1744,79 @@ async function speakAndCommitCurrent() {
   }
 }
 
-// --- Live Camera + MediaPipe Hand/Pose Landmarker -> C++20 GRU ---
+// --- Live Camera + MediaPipe 21-Point Hand Landmarker -> C++20 BiLSTM+LSTM ---
+const HAND_CONNECTIONS = [
+  [0,1],[1,2],[2,3],[3,4],
+  [0,5],[5,6],[6,7],[7,8],
+  [5,9],[9,10],[10,11],[11,12],
+  [9,13],[13,14],[14,15],[15,16],
+  [13,17],[17,18],[18,19],[19,20],
+  [0,17]
+];
+
+function drawHandOverlay(vid, hands) {
+  const canvas = document.getElementById("cam-overlay");
+  if (!canvas || !vid) return;
+  const dw = canvas.clientWidth || vid.clientWidth || 360;
+  const dh = canvas.clientHeight || vid.clientHeight || 420;
+  if (canvas.width !== dw || canvas.height !== dh) {
+    canvas.width = dw;
+    canvas.height = dh;
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, dw, dh);
+  if (!hands || !hands.length) return;
+
+  // Match object-fit: cover mapping between video stream and canvas viewport.
+  const vw = vid.videoWidth || 640;
+  const vh = vid.videoHeight || 480;
+  const scale = Math.max(dw / vw, dh / vh);
+  const offX = (dw - vw * scale) * 0.5;
+  const offY = (dh - vh * scale) * 0.5;
+
+  const colors = ["#22C58B", "#F25C2A"];
+  hands.forEach((pts, hIdx) => {
+    const strokeCol = colors[hIdx % colors.length];
+    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = strokeCol;
+    ctx.beginPath();
+    for (const [a, b] of HAND_CONNECTIONS) {
+      const pa = pts[a], pb = pts[b];
+      if (!pa || !pb) continue;
+      ctx.moveTo(pa.x * vw * scale + offX, pa.y * vh * scale + offY);
+      ctx.lineTo(pb.x * vw * scale + offX, pb.y * vh * scale + offY);
+    }
+    ctx.stroke();
+
+    for (let i = 0; i < pts.length; i++) {
+      const x = pts[i].x * vw * scale + offX;
+      const y = pts[i].y * vh * scale + offY;
+      ctx.beginPath();
+      ctx.arc(x, y, i === 0 || i % 4 === 0 ? 5.2 : 3.8, 0, Math.PI * 2);
+      ctx.fillStyle = "#0A0A0C";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(x, y, i === 0 || i % 4 === 0 ? 3.4 : 2.3, 0, Math.PI * 2);
+      ctx.fillStyle = strokeCol;
+      ctx.fill();
+    }
+  });
+}
+
 async function ensureMediaPipeLoaded() {
-  if (state.mpHands && state.mpPose) return true;
+  if (state.mpHands) return true;
   const mpUrl = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/vision_bundle.mjs";
   const mp = await import(mpUrl);
   const wasm = await mp.FilesetResolver.forVisionTasks(
     "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm"
   );
   state.mpHands = await mp.HandLandmarker.createFromOptions(wasm, {
-    baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task" },
+    baseOptions: { modelAssetPath: "/models/hand_landmarker.task" },
     runningMode: "VIDEO",
     numHands: 2,
-  });
-  state.mpPose = await mp.PoseLandmarker.createFromOptions(wasm, {
-    baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task" },
-    runningMode: "VIDEO",
-    numPoses: 1,
+    minHandDetectionConfidence: 0.45,
+    minHandPresenceConfidence: 0.45,
+    minTrackingConfidence: 0.45,
   });
   return true;
 }
@@ -1734,16 +1825,21 @@ async function toggleLiveCamera() {
   if (state.camRunning) { stopLiveCamera(); return; }
   const btn = document.getElementById("cam-toggle-btn");
   const vid = document.getElementById("cam-video");
+  const overlay = document.getElementById("cam-overlay");
   const ph = document.getElementById("cam-placeholder");
   btn.textContent = "Loading…";
   try {
     state.camStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: "user", width: { ideal: 480 }, height: { ideal: 360 }, frameRate: { ideal: 20 } },
+      video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24 } },
       audio: false,
     });
     vid.srcObject = state.camStream;
     await vid.play();
     vid.style.display = "block";
+    if (overlay) {
+      overlay.style.display = "block";
+      overlay.classList.toggle("mirrored", getMirrorHands());
+    }
     ph.style.display = "none";
     await ensureMediaPipeLoaded();
     state.camRunning = true;
@@ -1751,7 +1847,7 @@ async function toggleLiveCamera() {
     scheduleCamTick();
   } catch (err) {
     stopLiveCamera();
-    showToast("Camera/landmark model unavailable — use 260-sign picker below");
+    showToast("Camera/landmark model unavailable — tap any sign below");
   }
 }
 
@@ -1764,6 +1860,12 @@ function stopLiveCamera() {
   }
   const vid = document.getElementById("cam-video");
   if (vid) { vid.srcObject = null; vid.style.display = "none"; }
+  const overlay = document.getElementById("cam-overlay");
+  if (overlay) {
+    const ctx = overlay.getContext("2d");
+    if (ctx) ctx.clearRect(0, 0, overlay.width, overlay.height);
+    overlay.style.display = "none";
+  }
   const ph = document.getElementById("cam-placeholder");
   if (ph) ph.style.display = "block";
   const btn = document.getElementById("cam-toggle-btn");
@@ -1780,33 +1882,22 @@ function scheduleCamTick() {
     const ts = performance.now();
     try {
       const hRes = state.mpHands.detectForVideo(vid, ts);
-      const pRes = state.mpPose.detectForVideo(vid, ts);
-      let left_hand = null;
-      let right_hand = null;
-      if (hRes && hRes.landmarks) {
-        hRes.landmarks.forEach((pts, idx) => {
-          const cat = hRes.handednesses?.[idx]?.[0]?.categoryName || "";
-          const vec = pts.map(toVec);
-          if (cat === "Left" && !left_hand) left_hand = vec;
-          else if (cat === "Right" && !right_hand) right_hand = vec;
-          else if (!left_hand) left_hand = vec;
-          else right_hand = vec;
-        });
-      }
-      const pose = pRes?.landmarks?.[0] || null;
+      const hands = (hRes && hRes.landmarks) ? hRes.landmarks : [];
+      drawHandOverlay(vid, hands);
+
+      const left_hand = hands.length > 0 ? hands[0].map(toVec) : null;
+      const right_hand = hands.length > 1 ? hands[1].map(toVec) : null;
       const payload = {
         action: "predict_landmarks",
         token: state.token,
         timestamp_ms: Math.round(ts),
+        image_width: vid.videoWidth || 640,
+        image_height: vid.videoHeight || 480,
         swap_hands: getMirrorHands(),
       };
       if (left_hand) payload.left_hand = left_hand;
       if (right_hand) payload.right_hand = right_hand;
-      if (pose && pose.length > 12) {
-        payload.pose_head = [0, 7, 8, 9, 10].map((i) => toVec(pose[i]));
-        payload.left_shoulder = toVec(pose[11]);
-        payload.right_shoulder = toVec(pose[12]);
-      }
+
       const snap = await rpc(payload);
       if (snap.ok) applyTranslationSnapshot(snap);
     } catch (_) {}
@@ -1816,6 +1907,7 @@ function scheduleCamTick() {
 
 async function resetSentence() {
   await rpc({ action: "reset_sentence", token: state.token });
+  state.lastAutoSpokenText = "";
   state.snap = { primary_text: "", secondary_text: "", gloss_tokens: [] };
   document.getElementById("active-gloss").innerHTML = "";
   document.getElementById("live-primary").textContent = "—";

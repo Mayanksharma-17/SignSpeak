@@ -235,63 +235,62 @@ int main() {
   Check(app.UpdatePreferences(login3.value().token, good_hold).ok(),
         "Hold duration 4000ms accepted and persisted");
 
-  // 16. Trained 260-class GRU model + 147-dim feature extractor + 260-sign TA/EN lexicon.
-  Check(app.IsModelLoaded() && app.ModelLabels().size() == 260,
-        "260-class GRU model weights & labels loaded in C++");
-  Check(app.Lexicon().size() == 260, "All 260 signs loaded in Tamil/English lexicon");
+  // 16. Trained 35-class BiLSTM+LSTM model + (42, 3) normalization + 35-sign TA/EN lexicon.
+  Check(app.IsModelLoaded() && app.ModelLabels().size() == 35,
+        "35-class BiLSTM+LSTM model weights & labels loaded in C++");
+  Check(app.Lexicon().size() == 35, "All 35 signs (1-9, A-Z) loaded in Tamil/English lexicon");
 
   isl::FeatureExtractor feat_ex(0.65f);
   isl::LandmarkFrame lf;
-  lf.shoulders_valid = true;
-  lf.left_shoulder = {0.3f, 0.5f, 0.0f};
-  lf.right_shoulder = {0.7f, 0.5f, 0.0f};
-  lf.pose_head_valid = {true, true, true, true, true};
-  lf.pose_head[0] = {0.5f, 0.2f, 0.0f};
+  lf.image_width = 400.0f;
+  lf.image_height = 400.0f;
   lf.right_hand.present = true;
   lf.right_hand.visibility = 0.95f;
-  lf.right_hand.points[0] = {0.7f, 0.5f, 0.0f};
-  std::array<float, isl::kModelFeatureDim> f147{};
-  Check(feat_ex.Extract(lf, false, f147) &&
-            std::fabs(f147[63] - 0.5f) < 1e-4f &&
-            f147[0] == 0.0f,
-        "FeatureExtractor normalizes 147 dims and keeps missing left hand exact 0");
+  for (std::size_t i = 0; i < isl::kHandLandmarkCount; ++i) {
+    lf.right_hand.points[i] = {0.2f + 0.01f * static_cast<float>(i), 0.5f, 0.0f};
+  }
+  std::array<float, isl::kModelFeatureDim> f126{};
+  Check(feat_ex.Extract(lf, false, f126) &&
+            std::fabs(f126[63]) == 0.0f && std::fabs(f126[0] + 1.0f) < 1e-3f,
+        "FeatureExtractor normalizes (42, 3) single hand and keeps second hand exact 0");
 
-  // Drop shoulders on next frame -> running median fallback must still extract cleanly!
-  lf.shoulders_valid = false;
-  std::array<float, isl::kModelFeatureDim> f147_fallback{};
-  Check(feat_ex.Extract(lf, true, f147_fallback) &&
-            std::fabs(f147_fallback[0] - 0.5f) < 1e-4f &&
-            f147_fallback[63] == 0.0f,
-        "FeatureExtractor uses running median shoulder fallback & selfie hand swap");
+  // Two hands sort by wrist X (smallest first).
+  lf.left_hand.present = true;
+  lf.left_hand.visibility = 0.95f;
+  for (std::size_t i = 0; i < isl::kHandLandmarkCount; ++i) {
+    lf.left_hand.points[i] = {0.8f - 0.01f * static_cast<float>(i), 0.5f, 0.0f};
+  }
+  std::array<float, isl::kModelFeatureDim> f126_two{};
+  Check(feat_ex.Extract(lf, false, f126_two) && f126_two[0] < f126_two[63],
+        "FeatureExtractor sorts two hands by wrist X (smallest first)");
 
-  // Feed min_clip_frames through SubmitLandmarkFrame -> real GRU forward pass executes!
+  // Feed frame through SubmitLandmarkFrame -> real BiLSTM+LSTM forward pass executes immediately!
   auto login_m = app.Login("karthik_isl", "SafePass123");
-  Check(login_m.ok(), "Login succeeds for live GRU pipeline check");
+  Check(login_m.ok(), "Login succeeds for live LSTM pipeline check");
   const std::string tok_m = login_m.value().token;
-  Check(app.ResetActiveSentence(tok_m).ok(), "Reset sentence clears clip");
-  lf.shoulders_valid = true;
-  isl::TranslationSnapshot last_snap;
-  for (std::size_t i = 0; i < app.config().isl.min_clip_frames; ++i) {
-    auto r = app.SubmitLandmarkFrame(tok_m, lf, false);
-    Check(r.ok(), "SubmitLandmarkFrame succeeds");
-    last_snap = r.value();
-  }
+  Check(app.ResetActiveSentence(tok_m).ok(), "Reset sentence clears buffer");
+  auto r_live = app.SubmitLandmarkFrame(tok_m, lf, false);
+  Check(r_live.ok(), "SubmitLandmarkFrame succeeds");
   float sum_top3 = 0.0f;
-  for (const auto& c : last_snap.top_k) sum_top3 += c.confidence;
-  Check(last_snap.top_k.size() == 3 && sum_top3 > 0.0f && sum_top3 <= 1.001f &&
-            last_snap.inference_ms >= 0.0f,
-        "Real C++20 GRU returns valid Top-3 softmax predictions and latency");
+  for (const auto& c : r_live.value().top_k) sum_top3 += c.confidence;
+  Check(r_live.value().top_k.size() == 3 && sum_top3 > 0.0f && sum_top3 <= 1.001f &&
+            r_live.value().inference_ms >= 0.0f,
+        "Real C++20 BiLSTM+LSTM returns valid Top-3 softmax predictions and latency");
 
-  // Verify 260-class single/multi-sign Tamil & English resolution + CommitActiveSentence.
-  Check(app.ResetActiveSentence(tok_m).ok(), "Reset before lexicon check");
-  for (int i = 0; i < app.config().isl.debounce_frames; ++i) {
-    Check(app.SubmitGlossCandidate(tok_m, "doctor", 0.90f, true, true, 1.0f).ok(),
-          "SubmitGlossCandidate doctor");
+  // Verify fingerspelling composition ("H" + "E" + "L" + "P" -> Tamil + English HELP).
+  Check(app.ResetActiveSentence(tok_m).ok(), "Reset before spelling check");
+  const char* spell[] = {"H", "E", "L", "P"};
+  isl::TranslationSnapshot snap_spell;
+  for (const char* ch : spell) {
+    for (int i = 0; i < app.config().isl.debounce_frames; ++i) {
+      auto rs = app.SubmitGlossCandidate(tok_m, ch, 0.94f, true, false, 1.0f);
+      Check(rs.ok(), "SubmitGlossCandidate letter");
+      snap_spell = rs.value();
+    }
   }
-  auto snap_doc = app.SubmitGlossCandidate(tok_m, "doctor", 0.90f, true, true, 1.0f);
-  Check(snap_doc.ok() && snap_doc.value().primary_text == "மருத்துவர் வேண்டும்." &&
-            snap_doc.value().secondary_text == "I need a doctor.",
-        "260-class doctor sign resolves to Tamil primary + English secondary");
+  Check(snap_spell.primary_text == "உதவி வேண்டும் (HELP)" &&
+            snap_spell.secondary_text == "HELP",
+        "Fingerspelled H-E-L-P resolves to Tamil HELP + English HELP");
 
   std::remove(test_db.c_str());
   std::remove((test_db + "-wal").c_str());

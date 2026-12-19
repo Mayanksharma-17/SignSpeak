@@ -23,7 +23,7 @@ add_library(signspeak_core STATIC
   src/alerts/alert_service.cpp
   src/isl/normalizer.cpp
   src/isl/one_euro_filter.cpp
-  src/isl/gru_classifier.cpp
+  src/isl/lstm_classifier.cpp
   src/isl/translator.cpp
   src/app/signspeak_app.cpp
 )

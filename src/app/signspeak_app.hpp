@@ -8,8 +8,8 @@
 #include "alerts/alert_service.hpp"
 #include "config/app_config.hpp"
 #include "core/result.hpp"
-#include "isl/gru_classifier.hpp"
 #include "isl/isl_types.hpp"
+#include "isl/lstm_classifier.hpp"
 #include "isl/normalizer.hpp"
 #include "isl/translator.hpp"
 #include "preferences/prefs_service.hpp"
@@ -56,7 +56,7 @@ class SignSpeakApp {
                                             const UserPreferences& next);
 
   // --- ISL Translation Pipeline ---
-  /// Runs live LandmarkFrame -> 147-dim normalizer -> 260-class GRU -> bilingual snapshot.
+  /// Runs live LandmarkFrame -> (42, 3) normalizer -> 35-class LSTM -> bilingual snapshot.
   Result<isl::TranslationSnapshot> SubmitLandmarkFrame(const std::string& token,
                                                        const isl::LandmarkFrame& frame,
                                                        bool swap_hands);
@@ -89,7 +89,7 @@ class SignSpeakApp {
   AuthService auth_;
   PrefsService prefs_;
   isl::FeatureExtractor extractor_;
-  isl::GruClassifier classifier_;
+  isl::LstmClassifier classifier_;
   isl::GlossTranslator translator_;
   AlertService alerts_;
 };

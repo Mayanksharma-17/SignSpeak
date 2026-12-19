@@ -1,7 +1,6 @@
 #pragma once
 
 #include <array>
-#include <deque>
 
 #include "isl/isl_types.hpp"
 
@@ -9,7 +8,7 @@ namespace signspeak::isl {
 
 /// Signer-invariant normalized frame (origin = shoulder midpoint, scale = shoulder width).
 struct NormalizedFrame {
-  bool left_mask = false;   // Explicit mask avoids treating missing hands as (0,0,0).
+  bool left_mask = false;
   bool right_mask = false;
   std::array<Point3, kHandLandmarkCount> left{};
   std::array<Point3, kHandLandmarkCount> right{};
@@ -18,26 +17,22 @@ struct NormalizedFrame {
 /// Stateless single-frame hand normalizer (used directly by unit tests).
 NormalizedFrame NormalizeFrame(const LandmarkFrame& frame, float min_visibility);
 
-/// Stateful 147-dim feature extractor matching models/feature_spec.json:
-/// - feature_order: left_hand(21x3), right_hand(21x3), pose_head[0,7,8,9,10](5x3),
-///   pose_shoulders[11,12](2x3)
-/// - running median shoulder center/width fallback when shoulders momentarily drop out
-/// - missing landmarks stay exact 0.0f
+/// Converts up to 2 detected MediaPipe hands into the exact (42, 3) normalized tensor
+/// required by models/normalization.json:
+/// 1. Pixel coords: X = x * width, Y = y * height, Z = z * width
+/// 2. Sort hands by wrist X (landmark 0), smallest first; missing hand stays exact 0.0f
+/// 3. Subtract mean of detected points, divide by max(abs(detected - centre)) + 1e-6f
 class FeatureExtractor {
  public:
   explicit FeatureExtractor(float min_visibility);
 
-  /// Extracts a normalized 147-float feature vector; returns false if neither hand is present
-  /// or no shoulder baseline has ever been observed.
-  bool Extract(const LandmarkFrame& frame, bool swap_hands,
+  bool Extract(const LandmarkFrame& frame, bool mirror_selfie,
                std::array<float, kModelFeatureDim>& out_features);
 
-  void Reset();
+  void Reset() {}
 
  private:
   float min_visibility_;
-  std::deque<Point3> center_history_;
-  std::deque<float> width_history_;
 };
 
 }  // namespace signspeak::isl

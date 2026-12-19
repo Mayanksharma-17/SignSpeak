@@ -14,6 +14,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
@@ -43,8 +44,8 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /**
- * Native Android frontend wired to C++20 libsignspeak_jni.so (Argon2id + SQLite WAL + 260-class GRU).
- * Kept flat and zero-shadow for fast 60fps performance on entry-level Android phones.
+ * Native Android frontend wired to C++20 libsignspeak_jni.so
+ * (Argon2id + SQLite WAL + 35-class BiLSTM+LSTM ISL classifier).
  */
 class MainActivity : AppCompatActivity() {
 
@@ -71,7 +72,7 @@ class MainActivity : AppCompatActivity() {
     private var labelsMap: JSONObject = JSONObject()
     private var quickPhrases: JSONArray = JSONArray()
     private var lexiconList: List<JSONObject> = emptyList()
-    private var modelClasses: Int = 260
+    private var modelClasses: Int = 35
 
     private var activeTab: String = "translate"
     private var historyFilter: String = "all"
@@ -84,9 +85,9 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var rootFrame: FrameLayout
     private var helpButtonView: HoldHelpButton? = null
-    private var helpHintPill: TextView? = null
     private var previewView: PreviewView? = null
     private var cameraStatusText: TextView? = null
+    private var cameraToggleBtn: Button? = null
     private var primaryCaptionView: TextView? = null
     private var secondaryCaptionView: TextView? = null
     private var modelDebugView: TextView? = null
@@ -96,8 +97,8 @@ class MainActivity : AppCompatActivity() {
     ) { results ->
         val camGranted = results[Manifest.permission.CAMERA] == true || hasPerm(Manifest.permission.CAMERA)
         renderWorkspace()
-        if (camGranted) {
-            mainHandler.postDelayed({ startCameraPipeline() }, 200L)
+        if (camGranted && activeTab == "translate") {
+            mainHandler.postDelayed({ startCameraPipeline() }, 250L)
         }
     }
 
@@ -154,6 +155,14 @@ class MainActivity : AppCompatActivity() {
         return if (v.isNotBlank()) v else fallback
     }
 
+    private fun hideKeyboard() {
+        runCatching {
+            val imm = getSystemService(InputMethodManager::class.java)
+            val v = currentFocus ?: window.decorView
+            imm?.hideSoftInputFromWindow(v.windowToken, 0)
+        }
+    }
+
     private fun loadBootstrap() {
         val boot = SignSpeakBridge.call("bootstrap")
         if (boot.optBoolean("ok", false)) {
@@ -161,7 +170,7 @@ class MainActivity : AppCompatActivity() {
             themeMode = boot.optString("default_theme", "dark")
             helpHoldMs = boot.optLong("default_hold_ms", 3000L)
             mirrorSelfie = boot.optBoolean("mirror_selfie_hands", true)
-            modelClasses = boot.optInt("model_classes", 260)
+            modelClasses = boot.optInt("model_classes", 35)
             quickPhrases = boot.optJSONArray("quick_speak") ?: JSONArray()
             val lexArr = boot.optJSONArray("lexicon") ?: JSONArray()
             val list = ArrayList<JSONObject>(lexArr.length())
@@ -223,7 +232,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     // =========================================================================
-    // SCREEN 1: AUTH (LOGIN / SIGNUP WITH GUARDIAN DETAILS)
+    // SCREEN 1: AUTH (LOGIN / SIGNUP + GUARDIAN + 1-TAP DEMO LOGIN)
     // =========================================================================
     private fun renderAuthScreen(isSignup: Boolean) {
         updateSystemBars()
@@ -234,11 +243,11 @@ class MainActivity : AppCompatActivity() {
         val scroll = ScrollView(this)
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(p.dp(this@MainActivity, 20f), p.dp(this@MainActivity, 32f), p.dp(this@MainActivity, 20f), p.dp(this@MainActivity, 32f))
+            setPadding(p.dp(context, 20f), p.dp(context, 28f), p.dp(context, 20f), p.dp(context, 28f))
         }
 
         val headerBadge = TextView(this).apply {
-            text = "OFFLINE · C++20 ARGON2ID · $modelClasses ISL SIGNS"
+            text = "OFFLINE · C++20 ARGON2ID · $modelClasses ISL SIGNS (1-9, A-Z)"
             setTextColor(p.ok)
             textSize = 11f
             typeface = Typeface.DEFAULT_BOLD
@@ -252,13 +261,13 @@ class MainActivity : AppCompatActivity() {
             setTextColor(p.ink)
             textSize = 30f
             typeface = Typeface.DEFAULT_BOLD
-            setPadding(0, p.dp(context, 14f), 0, 0)
+            setPadding(0, p.dp(context, 12f), 0, 0)
         })
         col.addView(TextView(this).apply {
             text = lbl("app_tagline", "உங்கள் கைகள். அவர்களின் மொழி.")
             setTextColor(p.ink2)
             textSize = 14f
-            setPadding(0, p.dp(context, 4f), 0, p.dp(context, 20f))
+            setPadding(0, p.dp(context, 4f), 0, p.dp(context, 16f))
         })
 
         // Mode toggle row
@@ -267,14 +276,12 @@ class MainActivity : AppCompatActivity() {
             setPadding(p.dp(context, 4f), p.dp(context, 4f), p.dp(context, 4f), p.dp(context, 4f))
             background = p.cardDrawable(context, p.surface, p.border, 12f, 1f)
         }
-        fun modeTab(label: String, active: Boolean, onClick: () -> Unit): Button =
-            styledBtn(label, active, p).apply {
-                setOnClickListener { onClick() }
-            }
-        modeRow.addView(modeTab(lbl("sign_in", "Sign in"), !isSignup) { renderAuthScreen(false) },
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        modeRow.addView(modeTab(lbl("sign_up", "Create account"), isSignup) { renderAuthScreen(true) },
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        modeRow.addView(styledBtn(lbl("sign_in", "Sign in"), !isSignup, p).apply {
+            setOnClickListener { renderAuthScreen(false) }
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        modeRow.addView(styledBtn(lbl("sign_up", "Create account"), isSignup, p).apply {
+            setOnClickListener { renderAuthScreen(true) }
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         col.addView(modeRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         val formCard = LinearLayout(this).apply {
@@ -283,11 +290,23 @@ class MainActivity : AppCompatActivity() {
             background = p.cardDrawable(context, p.surface, p.border, 16f, 1f)
         }
 
-        val loginInput = makeInput(if (isSignup) "Username (min 3 chars)" else "Username or email", p)
+        val errLabel = TextView(this).apply {
+            setTextColor(p.danger)
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(p.dp(context, 10f), p.dp(context, 8f), p.dp(context, 10f), p.dp(context, 8f))
+            background = p.cardDrawable(context, p.dangerBg, p.danger, 10f, 1f)
+            visibility = View.GONE
+        }
+        formCard.addView(errLabel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            bottomMargin = p.dp(this@MainActivity, 8f)
+        })
+
+        val loginInput = makeInput(if (isSignup) "Username (letters/digits, min 3)" else "Username or email", p)
         val emailInput = makeInput("Email address", p)
-        val passInput = makeInput("Password (min 8 chars)", p, isPassword = true)
-        val gNameInput = makeInput("Guardian name (e.g. Amma / Kavitha)", p)
-        val gPhoneInput = makeInput("Guardian mobile (+91... or 10 digits)", p, phone = true)
+        val passInput = makeInput("Password (8+ chars with letter & digit)", p, isPassword = true)
+        val gNameInput = makeInput("Guardian name (e.g. Amma)", p)
+        val gPhoneInput = makeInput("Guardian phone (10 digits or +91...)", p, phone = true)
 
         formCard.addView(loginInput)
         if (isSignup) formCard.addView(emailInput)
@@ -298,26 +317,54 @@ class MainActivity : AppCompatActivity() {
                 setTextColor(p.accent)
                 textSize = 11f
                 typeface = Typeface.DEFAULT_BOLD
-                setPadding(0, p.dp(context, 12f), 0, p.dp(context, 4f))
+                setPadding(0, p.dp(context, 12f), 0, p.dp(context, 2f))
             })
             formCard.addView(gNameInput)
             formCard.addView(gPhoneInput)
+            formCard.addView(TextView(this).apply {
+                text = "Password needs 8+ chars (at least 1 letter & 1 digit)."
+                setTextColor(p.ink3)
+                textSize = 11.5f
+                setPadding(0, p.dp(context, 6f), 0, 0)
+            })
+        } else {
+            formCard.addView(TextView(this).apply {
+                text = "New on this phone? Switch to Create account or use Quick Test Login below."
+                setTextColor(p.ink3)
+                textSize = 12f
+                setPadding(0, p.dp(context, 8f), 0, 0)
+            })
         }
 
-        val errLabel = TextView(this).apply {
-            setTextColor(p.danger)
-            textSize = 13f
-            visibility = View.GONE
-            setPadding(0, p.dp(context, 8f), 0, p.dp(context, 4f))
+        fun showAuthError(msg: String) {
+            errLabel.text = msg
+            errLabel.visibility = View.VISIBLE
+            scroll.smoothScrollTo(0, 0)
+            toast(msg)
         }
-        formCard.addView(errLabel)
 
         val submitBtn = styledBtn(if (isSignup) "Create Account & Continue" else "Sign In", true, p).apply {
             setOnClickListener {
+                hideKeyboard()
                 errLabel.visibility = View.GONE
                 val u = loginInput.text.toString().trim()
-                val pw = passInput.text.toString()
+                val pw = passInput.text.toString().trim()
+                if (u.isEmpty() || pw.isEmpty()) {
+                    showAuthError("Please fill username/email and password.")
+                    return@setOnClickListener
+                }
+                if (isSignup) {
+                    val em = emailInput.text.toString().trim()
+                    val gn = gNameInput.text.toString().trim()
+                    val gp = gPhoneInput.text.toString().trim()
+                    if (em.isEmpty() || gn.isEmpty() || gp.isEmpty()) {
+                        showAuthError("Please enter email, guardian name, and guardian mobile.")
+                        return@setOnClickListener
+                    }
+                }
+
                 isEnabled = false
+                text = if (isSignup) "Securing account..." else "Signing in..."
                 ioExecutor.execute {
                     val res = if (isSignup) {
                         val sRes = SignSpeakBridge.call("signup") {
@@ -341,41 +388,85 @@ class MainActivity : AppCompatActivity() {
                     }
                     mainHandler.post {
                         isEnabled = true
+                        text = if (isSignup) "Create Account & Continue" else "Sign In"
                         if (!res.optBoolean("ok", false)) {
-                            errLabel.text = res.optString("error", "Authentication failed")
-                            errLabel.visibility = View.VISIBLE
+                            showAuthError(res.optString("error", "Authentication failed"))
                             return@post
                         }
-                        token = res.optString("token", "")
-                        username = res.optString("username", u)
-                        val onboardingReq = res.optBoolean("onboarding_required", true)
-                        prefsStore.edit()
-                            .putString("token", token)
-                            .putString("username", username)
-                            .putBoolean("onboarding_done", !onboardingReq)
-                            .apply()
-                        val pr = SignSpeakBridge.call("get_prefs") { put("token", token) }
-                        if (pr.optBoolean("ok", false)) {
-                            applyPrefsJson(pr.getJSONObject("preferences"))
-                        }
-                        syncGuardianFromBackend()
-                        loadLabels()
-                        if (onboardingReq) renderOnboarding() else renderWorkspace()
+                        completeAuthSession(res, u)
                     }
                 }
             }
         }
-        val submitLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, p.dp(this, 48f)).apply {
+        formCard.addView(submitBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, p.dp(this, 48f)).apply {
             topMargin = p.dp(this@MainActivity, 12f)
-        }
-        formCard.addView(submitBtn, submitLp)
+        })
 
-        val cardLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = p.dp(this@MainActivity, 14f)
+        // 1-tap Demo account button (backed by real C++20 Argon2id + SQLite session).
+        val demoBtn = styledBtn("Quick Test Login (Instant Demo Account)", false, p).apply {
+            setOnClickListener {
+                hideKeyboard()
+                isEnabled = false
+                text = "Opening demo..."
+                ioExecutor.execute {
+                    val demoUser = "signspeak_demo"
+                    val demoPass = "SignSpeak123"
+                    var loginRes = SignSpeakBridge.call("login") {
+                        put("login", demoUser)
+                        put("password", demoPass)
+                    }
+                    if (!loginRes.optBoolean("ok", false)) {
+                        SignSpeakBridge.call("signup") {
+                            put("username", demoUser)
+                            put("email", "demo@signspeak.local")
+                            put("password", demoPass)
+                            put("guardian_name", "Guardian")
+                            put("guardian_phone", "+919876543210")
+                        }
+                        loginRes = SignSpeakBridge.call("login") {
+                            put("login", demoUser)
+                            put("password", demoPass)
+                        }
+                    }
+                    mainHandler.post {
+                        isEnabled = true
+                        text = "Quick Test Login (Instant Demo Account)"
+                        if (!loginRes.optBoolean("ok", false)) {
+                            showAuthError(loginRes.optString("error", "Demo login failed"))
+                            return@post
+                        }
+                        completeAuthSession(loginRes, demoUser)
+                    }
+                }
+            }
         }
-        col.addView(formCard, cardLp)
+        formCard.addView(demoBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, p.dp(this, 44f)).apply {
+            topMargin = p.dp(this@MainActivity, 8f)
+        })
+
+        col.addView(formCard, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = p.dp(this@MainActivity, 14f)
+        })
         scroll.addView(col)
         rootFrame.addView(scroll)
+    }
+
+    private fun completeAuthSession(res: JSONObject, fallbackUser: String) {
+        token = res.optString("token", "")
+        username = res.optString("username", fallbackUser)
+        val onboardingReq = res.optBoolean("onboarding_required", true)
+        prefsStore.edit()
+            .putString("token", token)
+            .putString("username", username)
+            .putBoolean("onboarding_done", !onboardingReq)
+            .apply()
+        val pr = SignSpeakBridge.call("get_prefs") { put("token", token) }
+        if (pr.optBoolean("ok", false)) {
+            applyPrefsJson(pr.getJSONObject("preferences"))
+        }
+        syncGuardianFromBackend()
+        loadLabels()
+        if (onboardingReq) renderOnboarding() else renderWorkspace()
     }
 
     // =========================================================================
@@ -394,7 +485,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         col.addView(TextView(this).apply {
-            text = "வணக்கம், $username 👋"
+            text = "வணக்கம், $username"
             setTextColor(p.ink)
             textSize = 24f
             typeface = Typeface.DEFAULT_BOLD
@@ -449,7 +540,7 @@ class MainActivity : AppCompatActivity() {
             typeface = Typeface.DEFAULT_BOLD
         })
         permBox.addView(TextView(this).apply {
-            text = "• Camera: read 2-hand + face ISL signs locally\n• SMS: send direct Guardian SOS without internet\n• Location: attach offline GPS map link to SOS\n• Microphone: optional speech input"
+            text = "• Camera: read ISL signs locally\n• SMS: send direct Guardian SOS without internet\n• Location: attach offline GPS map link to SOS\n• Microphone: optional speech input"
             setTextColor(p.ink2)
             textSize = 13f
             setPadding(0, p.dp(context, 6f), 0, 0)
@@ -566,9 +657,12 @@ class MainActivity : AppCompatActivity() {
         outer.addView(bottomNav, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         rootFrame.addView(outer, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-
-        // Floating Hold-to-Send HELP SOS Button (Left or Right configurable)
         attachHelpButton(p)
+
+        // Automatically open the camera on Translate tab if permission was already granted.
+        if (activeTab == "translate" && hasPerm(Manifest.permission.CAMERA)) {
+            mainHandler.postDelayed({ startCameraPipeline() }, 200L)
+        }
     }
 
     private fun attachHelpButton(p: ThemePalette) {
@@ -585,20 +679,17 @@ class MainActivity : AppCompatActivity() {
             background = p.cardDrawable(context, p.raised, p.borderStrong, 10f, 1f)
             visibility = View.GONE
         }
-        helpHintPill = hint
 
         val btn = HoldHelpButton(this).apply {
             holdDurationMs = helpHoldMs
-            hapticsEnabled = hapticsEnabled
+            hapticsEnabled = this@MainActivity.hapticsEnabled
             labelText = lbl("help_button", "HELP")
             onHoldProgress = { prog ->
                 val secLeft = (((1f - prog) * holdDurationMs) / 1000f).coerceAtLeast(0f)
                 hint.text = String.format("Sending SOS in %.1fs...", secLeft)
                 hint.visibility = View.VISIBLE
             }
-            onHoldCancelled = {
-                hint.visibility = View.GONE
-            }
+            onHoldCancelled = { hint.visibility = View.GONE }
             onHelpTriggered = {
                 hint.visibility = View.GONE
                 triggerEmergencySos()
@@ -625,10 +716,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     // -------------------------------------------------------------------------
-    // TRANSLATE TAB: LIVE CAMERA + 260-CLASS GRU + QUICK SPEAK + 260-SIGN PAD
+    // TRANSLATE TAB: LIVE CAMERA + 35-CLASS BiLSTM + QUICK SPEAK + 35-SIGN PAD
     // -------------------------------------------------------------------------
     private fun buildTranslateTab(col: LinearLayout, p: ThemePalette) {
-        // Camera Container
         val camCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(p.dp(context, 10f), p.dp(context, 10f), p.dp(context, 10f), p.dp(context, 10f))
@@ -636,6 +726,8 @@ class MainActivity : AppCompatActivity() {
         }
 
         val pv = PreviewView(this).apply {
+            // TextureView mode guarantees live preview renders inside ScrollView & emulators.
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
             scaleType = PreviewView.ScaleType.FILL_CENTER
         }
         previewView = pv
@@ -646,7 +738,7 @@ class MainActivity : AppCompatActivity() {
         camCard.addView(camFrame, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, p.dp(this, 240f)))
 
         val statusTxt = TextView(this).apply {
-            text = if (hasPerm(Manifest.permission.CAMERA)) "Tap Start Camera to sign ISL live" else "Camera permission required"
+            text = if (hasPerm(Manifest.permission.CAMERA)) "Starting live camera..." else "Tap Start Camera & allow Camera permission"
             setTextColor(p.ink2)
             textSize = 12f
             setPadding(0, p.dp(context, 8f), 0, p.dp(context, 6f))
@@ -662,14 +754,14 @@ class MainActivity : AppCompatActivity() {
                         permLauncher.launch(arrayOf(Manifest.permission.CAMERA))
                     } else {
                         startCameraPipeline()
-                        text = "Pause Camera"
                     }
                 } else {
                     stopCameraPipeline()
-                    text = lbl("start_camera", "Start Camera")
                 }
             }
         }
+        cameraToggleBtn = startCamBtn
+
         val flipCamBtn = styledBtn("Switch Lens", false, p).apply {
             setOnClickListener {
                 useFrontCamera = !useFrontCamera
@@ -691,7 +783,7 @@ class MainActivity : AppCompatActivity() {
             background = p.cardDrawable(context, p.surface, p.borderStrong, 16f, 1f)
         }
         val dbg = TextView(this).apply {
-            text = "260-class C++20 GRU Ready · Hands: --"
+            text = "$modelClasses-class C++20 BiLSTM+LSTM Ready (1-9, A-Z)"
             setTextColor(p.ok)
             textSize = 11f
             typeface = Typeface.DEFAULT_BOLD
@@ -701,7 +793,7 @@ class MainActivity : AppCompatActivity() {
 
         val pri = TextView(this).apply {
             text = currentPrimaryCaption.ifBlank {
-                if (primaryLang == "ta") "சைகை காட்டவும் அல்லது கீழே தட்டவும்" else "Sign in front of camera or tap a sign below"
+                if (primaryLang == "ta") "சைகை காட்டவும் (1-9, A-Z) அல்லது தட்டவும்" else "Show a sign (1-9, A-Z) or tap below"
             }
             setTextColor(p.ink)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
@@ -734,7 +826,7 @@ class MainActivity : AppCompatActivity() {
                     val r = SignSpeakBridge.call("commit_sentence") { put("token", token) }
                     mainHandler.post {
                         if (r.optBoolean("ok", false)) toast("Saved to History")
-                        else toast(r.optString("error", "Sign a sentence first"))
+                        else toast(r.optString("error", "Sign letters/words first"))
                     }
                 }
             }
@@ -802,35 +894,33 @@ class MainActivity : AppCompatActivity() {
             })
         }
 
-        // Searchable 260-Sign Model Pad
+        // Searchable 35-Sign Pad (1-9, A-Z)
         col.addView(TextView(this).apply {
-            text = "ALL $modelClasses TRAINED ISL SIGNS (TAP TO COMPOSE)"
+            text = "ALL $modelClasses ISL SIGNS (1-9, A-Z · TAP TO SPELL)"
             setTextColor(p.ink3)
             textSize = 11f
             typeface = Typeface.DEFAULT_BOLD
             setPadding(0, p.dp(context, 12f), 0, p.dp(context, 8f))
         })
-        val searchBox = makeInput("Search 260 signs (e.g. doctor, hospital, water)...", p)
+        val searchBox = makeInput("Filter 1-9 or A-Z...", p)
         val signResultsCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         fun populateSignPad(query: String) {
             signResultsCol.removeAllViews()
             val qLower = query.trim().lowercase()
-            val matches = if (qLower.isEmpty()) {
-                lexiconList.take(18)
-            } else {
+            val matches = if (qLower.isEmpty()) lexiconList else {
                 lexiconList.filter { item ->
                     item.optString("gloss").lowercase().contains(qLower) ||
                         item.optString("en").lowercase().contains(qLower) ||
                         item.optString("ta").contains(qLower)
-                }.take(30)
+                }
             }
             for (item in matches) {
                 val gloss = item.optString("gloss")
                 val rowBtn = Button(this).apply {
-                    text = "${item.optString("ta")}  ·  ${item.optString("en")}  [$gloss]"
+                    text = "${item.optString("en")}  ·  ${item.optString("ta")}"
                     isAllCaps = false
                     gravity = Gravity.START or Gravity.CENTER_VERTICAL
-                    textSize = 13f
+                    textSize = 13.5f
                     setTextColor(p.ink)
                     setPadding(p.dp(context, 12f), p.dp(context, 8f), p.dp(context, 12f), p.dp(context, 8f))
                     background = p.cardDrawable(context, p.raised, p.border, 10f, 1f)
@@ -839,8 +929,8 @@ class MainActivity : AppCompatActivity() {
                             val r = SignSpeakBridge.call("submit_gloss") {
                                 put("token", token)
                                 put("gloss", gloss)
-                                put("confidence", 0.94)
-                                put("repeat", 4)
+                                put("confidence", 0.96)
+                                put("repeat", 3)
                             }
                             mainHandler.post { applyPredictionSnapshot(r) }
                         }
@@ -865,14 +955,42 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
+    private fun pickAvailableCamera(provider: ProcessCameraProvider): Pair<CameraSelector, Boolean>? {
+        val preferred = if (useFrontCamera) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
+        if (runCatching { provider.hasCamera(preferred) }.getOrDefault(false)) {
+            return preferred to useFrontCamera
+        }
+        val alternate = if (useFrontCamera) CameraSelector.DEFAULT_BACK_CAMERA else CameraSelector.DEFAULT_FRONT_CAMERA
+        if (runCatching { provider.hasCamera(alternate) }.getOrDefault(false)) {
+            return alternate to !useFrontCamera
+        }
+        val firstInfo = provider.availableCameraInfos.firstOrNull() ?: return null
+        val fallbackSelector = CameraSelector.Builder()
+            .addCameraFilter { list -> list.filter { it == firstInfo } }
+            .build()
+        return fallbackSelector to false
+    }
+
     private fun startCameraPipeline() {
         val pv = previewView ?: return
         val providerFuture = ProcessCameraProvider.getInstance(this)
         providerFuture.addListener({
-            val cameraProvider = providerFuture.get()
+            val cameraProvider = runCatching { providerFuture.get() }.getOrElse { err ->
+                cameraStatusText?.text = "Camera provider error: ${err.message}"
+                return@addListener
+            }
             cameraProvider.unbindAll()
 
-            val selector = if (useFrontCamera) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
+            val chosen = pickAvailableCamera(cameraProvider)
+            if (chosen == null) {
+                cameraStatusText?.text = "No physical or emulated camera detected on this device."
+                cameraActive = false
+                cameraToggleBtn?.text = lbl("start_camera", "Start Camera")
+                return@addListener
+            }
+            val (selector, actualFront) = chosen
+            useFrontCamera = actualFront
+
             val preview = Preview.Builder().build().also {
                 it.setSurfaceProvider(pv.surfaceProvider)
             }
@@ -888,27 +1006,45 @@ class MainActivity : AppCompatActivity() {
             )
 
             val analysis = ImageAnalysis.Builder()
+                .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                 .build().also {
                     it.setAnalyzer(cameraExecutor, landmarkAnalyzer!!)
                 }
 
-            runCatching {
+            val fullBindOk = runCatching {
                 cameraProvider.bindToLifecycle(this, selector, preview, analysis)
+            }.isSuccess
+
+            if (fullBindOk) {
                 cameraActive = true
+                cameraToggleBtn?.text = "Pause Camera"
                 cameraStatusText?.text = if (useFrontCamera) {
-                    "Live Selfie Camera · Offline MediaPipe + C++20 GRU active"
+                    "Live Front Camera · Offline HandLandmarker + BiLSTM active"
                 } else {
-                    "Live Rear Camera · Offline MediaPipe + C++20 GRU active"
+                    "Live Camera · Offline HandLandmarker + BiLSTM active"
                 }
-            }.onFailure { err ->
-                cameraStatusText?.text = "Camera unavailable: ${err.message}"
+            } else {
+                // Fallback: bind visual Preview alone if an emulator rejects concurrent ImageAnalysis.
+                runCatching {
+                    cameraProvider.unbindAll()
+                    cameraProvider.bindToLifecycle(this, selector, preview)
+                    cameraActive = true
+                    cameraToggleBtn?.text = "Pause Camera"
+                    cameraStatusText?.text = "Camera Preview active (use sign pad below on this hardware)"
+                }.onFailure { err ->
+                    cameraActive = false
+                    cameraToggleBtn?.text = lbl("start_camera", "Start Camera")
+                    cameraStatusText?.text = "Camera unavailable: ${err.message}"
+                }
             }
         }, ContextCompat.getMainExecutor(this))
     }
 
     private fun stopCameraPipeline() {
         cameraActive = false
+        cameraToggleBtn?.text = lbl("start_camera", "Start Camera")
+        cameraStatusText?.text = "Camera paused — tap Start Camera"
         runCatching {
             val provider = ProcessCameraProvider.getInstance(this).get()
             provider.unbindAll()
@@ -936,9 +1072,8 @@ class MainActivity : AppCompatActivity() {
         }
 
         modelDebugView?.text = String.format(
-            "Hands: L %s · R %s · %.1fms · Top-1: %s · %d%%",
-            if (leftOk) "OK" else "--",
-            if (rightOk) "OK" else "--",
+            "Hands: %s · %.1fms · Top-1: %s · %d%%",
+            if (leftOk || rightOk) "DETECTED" else "--",
             ms,
             topStr,
             conf
@@ -1067,7 +1202,6 @@ class MainActivity : AppCompatActivity() {
             })
         }
 
-        // Primary Language
         section("PRIMARY AUDIO LANGUAGE")
         val langRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         langRow.addView(styledBtn("தமிழ் (ta)", primaryLang == "ta", p).apply {
@@ -1078,7 +1212,6 @@ class MainActivity : AppCompatActivity() {
         }, LinearLayout.LayoutParams(0, p.dp(this, 42f), 1f))
         col.addView(langRow)
 
-        // Theme Mode
         section("APPEARANCE THEME")
         val themeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         themeRow.addView(styledBtn("Obsidian Dark", themeMode == "dark", p).apply {
@@ -1089,7 +1222,6 @@ class MainActivity : AppCompatActivity() {
         }, LinearLayout.LayoutParams(0, p.dp(this, 42f), 1f))
         col.addView(themeRow)
 
-        // Speech Speed + Test Voice
         section("SPEECH SPEED & ANDROID VOICE CHECK")
         val spdRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         for (spd in floatArrayOf(0.75f, 1.0f, 1.25f, 1.5f)) {
@@ -1118,7 +1250,6 @@ class MainActivity : AppCompatActivity() {
             topMargin = p.dp(this@MainActivity, 8f)
         })
 
-        // Toggles
         section("RECOGNITION & ACCESSIBILITY")
         fun toggleBox(label: String, checked: Boolean, onToggle: (Boolean) -> Unit) {
             val cb = CheckBox(this).apply {
@@ -1130,7 +1261,7 @@ class MainActivity : AppCompatActivity() {
             }
             col.addView(cb)
         }
-        toggleBox("Auto-speak completed sentences", autoSpeak) { v ->
+        toggleBox("Auto-speak completed words", autoSpeak) { v ->
             autoSpeak = v
             SignSpeakBridge.call("update_prefs") { put("token", token); put("auto_speak", v) }
         }
@@ -1141,7 +1272,6 @@ class MainActivity : AppCompatActivity() {
         }
         toggleBox("Mirror selfie camera hands", mirrorSelfie) { v -> mirrorSelfie = v }
 
-        // SOS Hold Duration & Hand Side
         section("SOS HELP RING (HOLD DURATION & HAND SIDE)")
         val durRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         for (ms in longArrayOf(2000L, 3000L, 4000L)) {
@@ -1170,7 +1300,6 @@ class MainActivity : AppCompatActivity() {
             topMargin = p.dp(this@MainActivity, 6f)
         })
 
-        // Guardian Contact Editor
         section("EMERGENCY GUARDIAN CONTACT")
         val gNameEdit = makeInput("Guardian name", p).apply { setText(guardianName) }
         val gPhoneEdit = makeInput("Guardian phone (+91...)", p, phone = true).apply { setText(guardianPhone) }
@@ -1194,7 +1323,6 @@ class MainActivity : AppCompatActivity() {
             topMargin = p.dp(this@MainActivity, 8f)
         })
 
-        // Logout
         col.addView(styledBtn("Log out ($username)", false, p).apply {
             setTextColor(p.danger)
             setOnClickListener {
@@ -1257,10 +1385,9 @@ class MainActivity : AppCompatActivity() {
         })
         overlay.addView(rotatedCard, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
-        val closeBtn = styledBtn("Close Listener View", true, p).apply {
+        overlay.addView(styledBtn("Close Listener View", true, p).apply {
             setOnClickListener { rootFrame.removeView(overlay) }
-        }
-        overlay.addView(closeBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, p.dp(this, 48f)).apply {
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, p.dp(this, 48f)).apply {
             topMargin = p.dp(this@MainActivity, 14f)
         })
         rootFrame.addView(overlay, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -1329,14 +1456,13 @@ class MainActivity : AppCompatActivity() {
         var resolvedPhone = guardianPhone
         var resolvedSms = ""
 
-        val sendSmsBtn = styledBtn("Open SMS App (Fallback)", true, p).apply {
+        col.addView(styledBtn("Open SMS App (Fallback)", true, p).apply {
             setOnClickListener {
                 if (resolvedPhone.isNotBlank() && resolvedSms.isNotBlank()) {
                     EmergencyHelper.openSmsComposer(this@MainActivity, resolvedPhone, resolvedSms)
                 }
             }
-        }
-        col.addView(sendSmsBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, p.dp(this, 48f)).apply {
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, p.dp(this, 48f)).apply {
             topMargin = p.dp(this@MainActivity, 12f)
         })
 
@@ -1362,7 +1488,6 @@ class MainActivity : AppCompatActivity() {
         overlay.addView(col)
         rootFrame.addView(overlay, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
-        // Resolve GPS fix (<=2.2s guard) -> Call C++20 trigger_help -> Send direct multipart SMS immediately
         EmergencyHelper.resolveQuickLocation(this) { gps ->
             ioExecutor.execute {
                 val res = SignSpeakBridge.call("trigger_help") {
@@ -1400,9 +1525,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // =========================================================================
-    // SMALL VIEW HELPERS
-    // =========================================================================
     private fun hasPerm(perm: String): Boolean =
         ContextCompat.checkSelfPermission(this, perm) == PackageManager.PERMISSION_GRANTED
 
@@ -1425,7 +1547,7 @@ class MainActivity : AppCompatActivity() {
         inputType = when {
             isPassword -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             phone -> InputType.TYPE_CLASS_PHONE
-            else -> InputType.TYPE_CLASS_TEXT
+            else -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         }
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             topMargin = p.dp(this@MainActivity, 8f)

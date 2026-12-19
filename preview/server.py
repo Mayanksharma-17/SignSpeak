@@ -5,15 +5,19 @@ import json
 import mimetypes
 import os
 import sys
+import urllib.parse
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PREVIEW_DIR = os.path.join(ROOT, "preview")
 UI_REF_DIR = os.path.join(ROOT, "ui_reference")
+MODELS_DIR = os.path.join(ROOT, "models")
 DIST_APK = os.path.join(ROOT, "dist", "SignSpeak-test.apk")
 LIB_PATH = os.path.join(ROOT, "build", "libsignspeak_shared.so")
 CONFIG_PATH = os.path.join(ROOT, "config", "app_config.json")
+TTS_CACHE: dict[tuple[str, str], bytes] = {}
 
 
 class SignSpeakBridge:
@@ -97,6 +101,39 @@ def make_handler(bridge: SignSpeakBridge):
                 return self._send_file(os.path.join(PREVIEW_DIR, "index.html"))
             if parsed == "/stitch":
                 return self._send_file(os.path.join(PREVIEW_DIR, "stitch.html"))
+            if parsed == "/models/hand_landmarker.task":
+                return self._send_file(os.path.join(MODELS_DIR, "hand_landmarker.task"))
+            if parsed == "/api/tts":
+                qs = parse_qs(urlparse(self.path).query)
+                lang = "ta" if qs.get("lang", ["en"])[0].lower().startswith("ta") else "en-IN"
+                text = (qs.get("text", [""])[0] or "").strip()[:180]
+                if not text:
+                    self._send_json({"ok": False, "error": "Missing text"}, 400)
+                    return
+                key = (lang, text)
+                audio = TTS_CACHE.get(key)
+                if audio is None:
+                    try:
+                        tts_url = (
+                            "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob"
+                            f"&tl={urllib.parse.quote(lang)}&q={urllib.parse.quote(text)}"
+                        )
+                        req = urllib.request.Request(tts_url, headers={"User-Agent": "Mozilla/5.0"})
+                        with urllib.request.urlopen(req, timeout=6) as resp:
+                            audio = resp.read()
+                        if len(TTS_CACHE) > 200:
+                            TTS_CACHE.clear()
+                        TTS_CACHE[key] = audio
+                    except Exception as exc:
+                        self._send_json({"ok": False, "error": str(exc)}, 503)
+                        return
+                self.send_response(200)
+                self.send_header("Content-Type", "audio/mpeg")
+                self.send_header("Content-Length", str(len(audio)))
+                self.send_header("Cache-Control", "public, max-age=3600")
+                self.end_headers()
+                self.wfile.write(audio)
+                return
             if parsed == "/download/SignSpeak-test.apk":
                 if not os.path.isfile(DIST_APK):
                     self._send_json({"ok": False, "error": "APK not built yet"}, 404)
@@ -120,8 +157,8 @@ def make_handler(bridge: SignSpeakBridge):
 h1{{margin:14px 0 6px;font-size:24px}}p{{color:#BCBCC6;font-size:14px;line-height:1.5}}
 a.btn{{display:block;margin-top:18px;padding:15px 18px;border-radius:12px;background:#F25C2A;color:#0A0A0C;text-align:center;text-decoration:none;font-weight:800;font-size:16px}}
 </style></head><body><div class="card"><span class="tag">LOCAL TEST BUILD ONLY · NOT GLOBAL</span>
-<h1>SignSpeak APK</h1><p>Offline C++20 Argon2id + SQLite WAL + 260-class ISL GRU + Offline MediaPipe + Direct SOS SMS.</p>
-<p>File size: <strong>{size_mb:.1f} MB</strong> (arm64-v8a + armeabi-v7a)</p>
+<h1>SignSpeak APK</h1><p>Offline C++20 Argon2id + SQLite WAL + 35-class BiLSTM+LSTM ISL (1-9, A-Z) + Offline MediaPipe + Direct SOS SMS.</p>
+<p>File size: <strong>{size_mb:.1f} MB</strong> (arm64-v8a + armeabi-v7a + x86_64)</p>
 <a class="btn" href="/download/SignSpeak-test.apk">Download SignSpeak-test.apk</a></div></body></html>"""
                 raw = html.encode("utf-8")
                 self.send_response(200)

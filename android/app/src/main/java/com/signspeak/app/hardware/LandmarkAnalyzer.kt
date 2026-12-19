@@ -8,15 +8,16 @@ import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import com.google.mediapipe.framework.image.BitmapImageBuilder
 import com.google.mediapipe.tasks.core.BaseOptions
+import com.google.mediapipe.tasks.core.Delegate
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
-import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarker
+import com.signspeak.app.nativebridge.SignSpeakBridge
 import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Throttled CameraX analyzer extracting 2-hand (21x3) + head/shoulder pose (5+2) landmarks
- * completely offline from APK assets and forwarding them to C++20 GruClassifier.
+ * Throttled CameraX analyzer running offline MediaPipe HandLandmarker (2 hands x 21 points)
+ * from models/hand_landmarker.task and streaming coordinates to C++20 LstmClassifier.
  */
 class LandmarkAnalyzer(
     context: Context,
@@ -28,7 +29,6 @@ class LandmarkAnalyzer(
 ) : ImageAnalysis.Analyzer {
 
     private var handLandmarker: HandLandmarker? = null
-    private var poseLandmarker: PoseLandmarker? = null
     private var lastProcessMs = 0L
 
     @Volatile
@@ -36,10 +36,12 @@ class LandmarkAnalyzer(
 
     init {
         runCatching {
+            val baseOpts = BaseOptions.builder()
+                .setModelAssetPath("models/hand_landmarker.task")
+                .setDelegate(Delegate.CPU)
+                .build()
             val handOpts = HandLandmarker.HandLandmarkerOptions.builder()
-                .setBaseOptions(
-                    BaseOptions.builder().setModelAssetPath("models/hand_landmarker.task").build()
-                )
+                .setBaseOptions(baseOpts)
                 .setNumHands(2)
                 .setMinHandDetectionConfidence(0.45f)
                 .setMinHandPresenceConfidence(0.45f)
@@ -47,19 +49,8 @@ class LandmarkAnalyzer(
                 .setRunningMode(RunningMode.IMAGE)
                 .build()
             handLandmarker = HandLandmarker.createFromOptions(context, handOpts)
-
-            val poseOpts = PoseLandmarker.PoseLandmarkerOptions.builder()
-                .setBaseOptions(
-                    BaseOptions.builder().setModelAssetPath("models/pose_landmarker_lite.task").build()
-                )
-                .setNumPoses(1)
-                .setMinPoseDetectionConfidence(0.45f)
-                .setMinPosePresenceConfidence(0.45f)
-                .setRunningMode(RunningMode.IMAGE)
-                .build()
-            poseLandmarker = PoseLandmarker.createFromOptions(context, poseOpts)
         }.onFailure { err ->
-            onError("Offline MediaPipe init error: ${err.message}")
+            onError("Hand model warning (camera still active): ${err.message}")
         }
     }
 
@@ -67,9 +58,8 @@ class LandmarkAnalyzer(
         try {
             val token = sessionToken()
             val hl = handLandmarker
-            val pl = poseLandmarker
             val now = SystemClock.uptimeMillis()
-            if (paused || token.isBlank() || hl == null || pl == null || now - lastProcessMs < 110L) {
+            if (paused || token.isBlank() || hl == null || now - lastProcessMs < 100L) {
                 return
             }
             lastProcessMs = now
@@ -79,62 +69,50 @@ class LandmarkAnalyzer(
             val scaled = rotateAndScale(rawBmp, rot, 360)
             if (scaled !== rawBmp) rawBmp.recycle()
 
+            val imgW = scaled.width.toDouble()
+            val imgH = scaled.height.toDouble()
             val mpImage = BitmapImageBuilder(scaled).build()
             val handRes = hl.detect(mpImage)
-            val poseRes = pl.detect(mpImage)
             scaled.recycle()
 
-            var leftHand: JSONArray? = null
-            var rightHand: JSONArray? = null
-
             val hLandmarks = handRes.landmarks()
-            val hCats = handRes.handednesses()
-            for (i in hLandmarks.indices) {
-                val side = hCats.getOrNull(i)?.firstOrNull()?.categoryName() ?: "Right"
+            if (hLandmarks.isEmpty()) {
+                val res = SignSpeakBridge.call("predict_landmarks") {
+                    put("token", token)
+                    put("timestamp_ms", System.currentTimeMillis())
+                    put("image_width", imgW)
+                    put("image_height", imgH)
+                    put("swap_hands", isFrontCamera() && shouldMirrorSelfie())
+                }
+                if (res.optBoolean("ok", false)) onPrediction(res)
+                return
+            }
+
+            fun toJsonPts(list: List<com.google.mediapipe.tasks.components.containers.NormalizedLandmark>): JSONArray {
                 val pts = JSONArray()
-                for (pt in hLandmarks[i]) {
+                for (pt in list) {
                     pts.put(JSONArray().put(pt.x().toDouble()).put(pt.y().toDouble()).put(pt.z().toDouble()))
                 }
-                if (side == "Left" && leftHand == null) {
-                    leftHand = pts
-                } else if (rightHand == null) {
-                    rightHand = pts
-                } else if (leftHand == null) {
-                    leftHand = pts
-                }
+                return pts
             }
 
-            val req = JSONObject()
-            req.put("action", "predict_landmarks")
-            req.put("token", token)
-            req.put("timestamp_ms", System.currentTimeMillis())
-            req.put("swap_hands", isFrontCamera() && shouldMirrorSelfie())
-            req.put("left_hand", leftHand ?: JSONObject.NULL)
-            req.put("right_hand", rightHand ?: JSONObject.NULL)
+            val leftPts = toJsonPts(hLandmarks[0])
+            val rightPts = if (hLandmarks.size > 1) toJsonPts(hLandmarks[1]) else JSONObject.NULL
 
-            val pose = poseRes.landmarks().firstOrNull()
-            if (pose != null && pose.size > 12) {
-                val headIndices = intArrayOf(0, 7, 8, 9, 10)
-                val headArr = JSONArray()
-                for (idx in headIndices) {
-                    val p = pose[idx]
-                    headArr.put(JSONArray().put(p.x().toDouble()).put(p.y().toDouble()).put(p.z().toDouble()))
-                }
-                req.put("pose_head", headArr)
-                val ls = pose[11]
-                val rs = pose[12]
-                req.put("left_shoulder", JSONArray().put(ls.x().toDouble()).put(ls.y().toDouble()).put(ls.z().toDouble()))
-                req.put("right_shoulder", JSONArray().put(rs.x().toDouble()).put(rs.y().toDouble()).put(rs.z().toDouble()))
-            }
-
-            val res = com.signspeak.app.nativebridge.SignSpeakBridge.call("predict_landmarks") {
-                req.keys().forEach { k -> put(k, req.get(k)) }
+            val res = SignSpeakBridge.call("predict_landmarks") {
+                put("token", token)
+                put("timestamp_ms", System.currentTimeMillis())
+                put("image_width", imgW)
+                put("image_height", imgH)
+                put("swap_hands", isFrontCamera() && shouldMirrorSelfie())
+                put("left_hand", leftPts)
+                put("right_hand", rightPts)
             }
             if (res.optBoolean("ok", false)) {
                 onPrediction(res)
             }
         } catch (_: Throwable) {
-            // Keep analyzer resilient on transient camera shutdown frames.
+            // Keep camera feed alive if a transient MediaPipe frame drops.
         } finally {
             imageProxy.close()
         }
@@ -153,8 +131,6 @@ class LandmarkAnalyzer(
 
     fun close() {
         runCatching { handLandmarker?.close() }
-        runCatching { poseLandmarker?.close() }
         handLandmarker = null
-        poseLandmarker = null
     }
 }

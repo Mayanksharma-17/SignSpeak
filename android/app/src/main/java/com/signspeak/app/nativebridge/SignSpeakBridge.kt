@@ -55,9 +55,9 @@ object SignSpeakBridge {
 
     private fun syncAssetsIfNeeded(context: Context, baseDir: File) {
         val versionMarker = File(baseDir, ".asset_version")
-        val targetVersion = "1.0.0-gru260"
+        val targetVersion = "2.0.0-lstm35"
         if (versionMarker.exists() && versionMarker.readText().trim() == targetVersion &&
-            File(baseDir, "models/isl_gru_weights.bin").exists()
+            File(baseDir, "models/isl_lstm_weights.bin").exists()
         ) {
             return
         }
@@ -66,8 +66,8 @@ object SignSpeakBridge {
             "config/app_config.json",
             "data/i18n.json",
             "data/isl_phrases.json",
-            "data/isl_lexicon_260.json",
-            "models/isl_gru_weights.bin",
+            "data/isl_lexicon_35.json",
+            "models/isl_lstm_weights.bin",
             "models/labels.json"
         )
         for (rel in filesToCopy) {

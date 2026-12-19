@@ -34,6 +34,8 @@ if(ANDROID_ABI STREQUAL "arm64-v8a")
   set(SODIUM_PREFIX "${THIRD_PARTY}/libsodium/libsodium-android-armv8-a+crypto")
 elseif(ANDROID_ABI STREQUAL "armeabi-v7a")
   set(SODIUM_PREFIX "${THIRD_PARTY}/libsodium/libsodium-android-armv7-a")
+elseif(ANDROID_ABI STREQUAL "x86_64")
+  set(SODIUM_PREFIX "${THIRD_PARTY}/libsodium/libsodium-android-westmere")
 else()
   message(FATAL_ERROR "Unsupported ANDROID_ABI: ${ANDROID_ABI}")
 endif()
@@ -54,7 +56,7 @@ add_library(signspeak_core STATIC
   "${SIGNSPEAK_ROOT}/src/alerts/alert_service.cpp"
   "${SIGNSPEAK_ROOT}/src/isl/normalizer.cpp"
   "${SIGNSPEAK_ROOT}/src/isl/one_euro_filter.cpp"
-  "${SIGNSPEAK_ROOT}/src/isl/gru_classifier.cpp"
+  "${SIGNSPEAK_ROOT}/src/isl/lstm_classifier.cpp"
   "${SIGNSPEAK_ROOT}/src/isl/translator.cpp"
   "${SIGNSPEAK_ROOT}/src/app/signspeak_app.cpp"
   "${SIGNSPEAK_ROOT}/src/app/signspeak_c_api.cpp"

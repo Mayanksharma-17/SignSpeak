@@ -58,6 +58,7 @@ class GlossTranslator {
   IslConfig cfg_;
   std::vector<PhraseEntry> phrases_;
   std::unordered_map<std::string, LexiconWord> lexicon_;
+  std::unordered_map<std::string, LexiconWord> spelled_words_;
   std::unordered_map<std::string, std::unordered_map<std::string, std::string>> i18n_;
 
   std::string candidate_gloss_;
