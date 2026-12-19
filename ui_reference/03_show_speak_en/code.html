@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>SignSpeak — Show &amp; Speak</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#F25C2A",
+            "background-light": "#f8f6f5",
+            "background-dark": "#221410",
+          },
+          fontFamily: {
+            "display": ["Public Sans"]
+          },
+          borderRadius: {"DEFAULT": "0.5rem", "lg": "1rem", "xl": "1.5rem", "full": "9999px"},
+        },
+      },
+    }
+  </script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Noto+Sans+Tamil:wght@500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+    :root {
+      --canvas: #09090B;
+      --surface: #111113;
+      --keycap: #1A1A1E;
+      --hairline: #27272C;
+      --hairline-active: #3D3D45;
+      --ink-primary: #F5F4F0;
+      --ink-secondary: #9A9AA2;
+      --ink-tertiary: #85858E;
+      --ink-tamil: #D4D4D8;
+      --vermilion: #F25C2A;
+      --jade: #22C58B;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      background-color: #050506;
+      color: var(--ink-primary);
+      font-family: 'DM Sans', sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .device-frame {
+      width: 390px;
+      height: 844px;
+      background-color: var(--canvas);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--hairline);
+    }
+
+    @media (max-width: 420px) {
+      .device-frame {
+        width: 100vw;
+        height: 100vh;
+        border: none;
+      }
+    }
+
+    .font-grotesk {
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .font-tamil {
+      font-family: 'Noto Sans Tamil', sans-serif;
+    }
+
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      user-select: none;
+    }
+
+    .top-bar {
+      height: 56px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .back-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 9999px;
+      background-color: var(--keycap);
+      border: 1px solid var(--hairline);
+      color: var(--ink-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .back-btn:active {
+      transform: scale(0.95);
+      border-color: var(--hairline-active);
+    }
+
+    .mode-pill {
+      background-color: var(--surface);
+      border: 1px solid var(--hairline);
+      color: var(--ink-secondary);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      padding: 6px 12px;
+      border-radius: 9999px;
+      line-height: 1;
+    }
+
+    .lang-chip {
+      background-color: var(--surface);
+      border: 1px solid var(--hairline);
+      color: var(--ink-primary);
+      font-size: 11px;
+      padding: 6px 11px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .lang-chip:active {
+      transform: scale(0.96);
+      border-color: var(--hairline-active);
+    }
+
+    .meta-strip {
+      padding: 8px 16px 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .jade-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background-color: var(--jade);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .message-canvas {
+      flex: 1;
+      padding: 28px 16px 24px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .message-canvas.flipped {
+      transform: rotate(180deg);
+    }
+
+    .hero-english {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 46px;
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -0.035em;
+      color: var(--ink-primary);
+      margin: 0;
+    }
+
+    .accent-bar {
+      width: 52px;
+      height: 4px;
+      background-color: var(--vermilion);
+      border-radius: 2px;
+      margin: 22px 0;
+      flex-shrink: 0;
+    }
+
+    .hero-tamil {
+      font-family: 'Noto Sans Tamil', sans-serif;
+      font-size: 26px;
+      font-weight: 600;
+      line-height: 1.38;
+      color: var(--ink-tamil);
+      margin: 0;
+    }
+
+    .gloss-row {
+      margin-top: 20px;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      color: var(--ink-tertiary);
+    }
+
+    .action-dock {
+      background-color: var(--surface);
+      border-top: 1px solid var(--hairline);
+      padding: 16px 16px 24px 16px;
+      flex-shrink: 0;
+    }
+
+    .play-btn {
+      width: 100%;
+      height: 60px;
+      background-color: var(--vermilion);
+      color: var(--canvas);
+      border-radius: 14px;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .play-btn:active {
+      transform: scale(0.98);
+    }
+
+    .keycap-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .keycap-btn {
+      height: 52px;
+      background-color: var(--keycap);
+      border: 1px solid var(--hairline);
+      border-radius: 14px;
+      color: var(--ink-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .keycap-btn:active {
+      transform: scale(0.96);
+      border-color: var(--hairline-active);
+    }
+
+    .keycap-btn.active-keycap {
+      border-color: var(--vermilion);
+      color: var(--vermilion);
+    }
+
+    .helper-tip {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      color: var(--ink-tertiary);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body>
+<main class="device-frame">
+<header class="top-bar">
+<button aria-label="Back" class="back-btn" onclick="window.history.back()" type="button">
+<span class="material-symbols-outlined" style="font-size: 20px;">arrow_back</span>
+</button>
+<div class="mode-pill font-mono-tech">SHOW MODE</div>
+<button class="lang-chip font-mono-tech" id="langToggleBtn" type="button">
+<span id="langEnLabel" style="color: var(--ink-primary);">EN</span>
+<span style="color: var(--ink-tertiary);">|</span>
+<span class="font-tamil" id="langTaLabel" style="color: var(--ink-secondary); font-size: 11px;">தமிழ்</span>
+</button>
+</header>
+<div class="meta-strip">
+<div style="display: flex; align-items: center; gap: 7px;">
+<span class="jade-dot"></span>
+<span class="font-mono-tech" style="font-size: 11px; color: var(--ink-tertiary); letter-spacing: 0.04em;">ISL → ENGLISH &amp; TAMIL · 09:42</span>
+</div>
+<span class="font-mono-tech" id="statusBadge" style="font-size: 10px; color: var(--ink-tertiary); letter-spacing: 0.06em;">READY TO READ</span>
+</div>
+<section aria-live="polite" class="message-canvas" id="messageCanvas">
+<h1 class="hero-english" id="englishText">Hello, I need water.</h1>
+<div class="accent-bar" id="accentBar"></div>
+<p class="hero-tamil" id="tamilText">வணக்கம், எனக்குத் தண்ணீர் வேண்டும்.</p>
+<div class="gloss-row font-mono-tech" id="glossRow">SOURCE GLOSS:  HELLO  ·  I  ·  WATER  ·  NEED</div>
+</section>
+<footer class="action-dock">
+<button class="play-btn" id="playSpeechBtn" type="button">
+<span class="material-symbols-outlined" id="playIcon" style="font-size: 22px; color: #09090B;">volume_up</span>
+<span class="font-grotesk" id="playLabel" style="font-size: 18px; font-weight: 700; color: #09090B; letter-spacing: -0.01em;">Play Speech</span>
+</button>
+<div class="keycap-grid">
+<button class="keycap-btn" id="flipBtn" type="button">
+<span class="material-symbols-outlined" style="font-size: 18px;">autorenew</span>
+<span>Flip 180°</span>
+</button>
+<button class="keycap-btn" id="copyBtn" type="button">
+<span class="material-symbols-outlined" id="copyIcon" style="font-size: 18px;">content_copy</span>
+<span id="copyLabel">Copy</span>
+</button>
+<button class="keycap-btn" id="clearBtn" type="button">
+<span class="material-symbols-outlined" style="font-size: 18px;">close</span>
+<span>Clear</span>
+</button>
+</div>
+<p class="helper-tip font-mono-tech">TIP: TAP FLIP 180° TO FACE THE LISTENER</p>
+</footer>
+</main>
+<script>
+    const messageCanvas = document.getElementById('messageCanvas');
+    const flipBtn = document.getElementById('flipBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const copyIcon = document.getElementById('copyIcon');
+    const copyLabel = document.getElementById('copyLabel');
+    const clearBtn = document.getElementById('clearBtn');
+    const playSpeechBtn = document.getElementById('playSpeechBtn');
+    const playIcon = document.getElementById('playIcon');
+    const playLabel = document.getElementById('playLabel');
+    const statusBadge = document.getElementById('statusBadge');
+    const langToggleBtn = document.getElementById('langToggleBtn');
+    const langEnLabel = document.getElementById('langEnLabel');
+    const langTaLabel = document.getElementById('langTaLabel');
+    const englishText = document.getElementById('englishText');
+    const tamilText = document.getElementById('tamilText');
+    const accentBar = document.getElementById('accentBar');
+    const glossRow = document.getElementById('glossRow');
+
+    let isFlipped = false;
+    let langMode = 'both';
+    let isSpeaking = false;
+
+    flipBtn.addEventListener('click', () => {
+      isFlipped = !isFlipped;
+      messageCanvas.classList.toggle('flipped', isFlipped);
+      flipBtn.classList.toggle('active-keycap', isFlipped);
+    });
+
+    langToggleBtn.addEventListener('click', () => {
+      if (langMode === 'both') {
+        langMode = 'en';
+        englishText.style.display = 'block';
+        accentBar.style.display = 'block';
+        tamilText.style.display = 'none';
+        langEnLabel.style.color = 'var(--ink-primary)';
+        langTaLabel.style.color = 'var(--ink-tertiary)';
+      } else if (langMode === 'en') {
+        langMode = 'ta';
+        englishText.style.display = 'none';
+        accentBar.style.display = 'block';
+        tamilText.style.display = 'block';
+        tamilText.style.fontSize = '34px';
+        langEnLabel.style.color = 'var(--ink-tertiary)';
+        langTaLabel.style.color = 'var(--ink-primary)';
+      } else {
+        langMode = 'both';
+        englishText.style.display = 'block';
+        accentBar.style.display = 'block';
+        tamilText.style.display = 'block';
+        tamilText.style.fontSize = '26px';
+        langEnLabel.style.color = 'var(--ink-primary)';
+        langTaLabel.style.color = 'var(--ink-secondary)';
+      }
+    });
+
+    playSpeechBtn.addEventListener('click', () => {
+      if (isSpeaking) return;
+      isSpeaking = true;
+      playIcon.textContent = 'graphic_eq';
+      playLabel.textContent = 'Speaking...';
+      statusBadge.textContent = 'AUDIO ACTIVE';
+      statusBadge.style.color = 'var(--jade)';
+
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(englishText.textContent);
+        utterance.lang = 'en-IN';
+        utterance.rate = 0.95;
+        utterance.onend = resetSpeechState;
+        utterance.onerror = resetSpeechState;
+        window.speechSynthesis.speak(utterance);
+      } else {
+        setTimeout(resetSpeechState, 1800);
+      }
+    });
+
+    function resetSpeechState() {
+      isSpeaking = false;
+      playIcon.textContent = 'volume_up';
+      playLabel.textContent = 'Play Speech';
+      statusBadge.textContent = 'READY TO READ';
+      statusBadge.style.color = 'var(--ink-tertiary)';
+    }
+
+    copyBtn.addEventListener('click', () => {
+      const textToCopy = `${englishText.textContent}\n${tamilText.textContent}`;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(textToCopy).catch(() => {});
+      }
+      copyIcon.textContent = 'check';
+      copyLabel.textContent = 'Copied';
+      copyBtn.classList.add('active-keycap');
+      setTimeout(() => {
+        copyIcon.textContent = 'content_copy';
+        copyLabel.textContent = 'Copy';
+        copyBtn.classList.remove('active-keycap');
+      }, 1500);
+    });
+
+    clearBtn.addEventListener('click', () => {
+      if (englishText.textContent === 'Ready for next sign.') {
+        englishText.textContent = 'Hello, I need water.';
+        tamilText.textContent = 'வணக்கம், எனக்குத் தண்ணீர் வேண்டும்.';
+        glossRow.textContent = 'SOURCE GLOSS:  HELLO  ·  I  ·  WATER  ·  NEED';
+        statusBadge.textContent = 'READY TO READ';
+      } else {
+        englishText.textContent = 'Ready for next sign.';
+        tamilText.textContent = 'அடுத்த சைகைக்குத் தயார்.';
+        glossRow.textContent = 'SOURCE GLOSS:  WAITING FOR INPUT';
+        statusBadge.textContent = 'CLEARED';
+      }
+    });
+  </script>
+</body></html>

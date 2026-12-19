@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.SignSpeak" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:statusBarColor">#0A0A0C</item>
+        <item name="android:navigationBarColor">#121215</item>
+        <item name="android:windowBackground">#0A0A0C</item>
+    </style>
+</resources>

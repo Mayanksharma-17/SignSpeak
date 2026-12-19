@@ -1,0 +1,23 @@
+# Build outputs (Linux CMake & Android Gradle/NDK)
+/build/
+/android/.gradle/
+/android/app/build/
+/android/app/.cxx/
+/android/local.properties
+
+# Local runtime SQLite database & WAL files
+*.db
+*.db-shm
+*.db-wal
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# IDE & OS metadata
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

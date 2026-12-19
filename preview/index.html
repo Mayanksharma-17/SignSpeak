@@ -1,0 +1,2107 @@
+<!DOCTYPE html>
+<html lang="ta" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0A0A0C" id="meta-theme" />
+<title>SignSpeak</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root, [data-theme="dark"] {
+    --outer: #000000;
+    --bg: #0A0A0C;
+    --surface: #141417;
+    --raised: #1D1D22;
+    --border: #2D2D35;
+    --border-hi: #484854;
+    --ink: #F8F7F4;
+    --ink-2: #BCBCC6;
+    --ink-3: #9696A2;
+    --accent: #F25C2A;
+    --accent-ink: #0A0A0C;
+    --ok: #22C58B;
+    --ok-bg: #11261E;
+    --danger: #F87171;
+  }
+  [data-theme="light"] {
+    --outer: #E8E5DD;
+    --bg: #F6F4EE;
+    --surface: #ECE9E1;
+    --raised: #E2DED4;
+    --border: #CFCAC0;
+    --border-hi: #141417;
+    --ink: #111114;
+    --ink-2: #3F3F46;
+    --ink-3: #595963;
+    --accent: #D94116;
+    --accent-ink: #FFFFFF;
+    --ok: #0D7A56;
+    --ok-bg: #DCEEE6;
+    --danger: #B91C1C;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--outer);
+    color: var(--ink);
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
+    font-synthesis: none;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  button, input { font-family: inherit; }
+
+  body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 420px;
+    height: 100dvh;
+    background: var(--bg);
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+    contain: layout style;
+  }
+
+  @media (min-width: 520px) {
+    .app {
+      height: min(860px, 94dvh);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+    }
+  }
+
+  .screen {
+    flex: 1;
+    display: none;
+    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    padding: max(16px, env(safe-area-inset-top)) clamp(14px, 4.2vw, 20px) 18px;
+    gap: 16px;
+    position: relative;
+  }
+  .screen.active { display: flex; }
+
+  /* Lightweight GPU-only vertical slide/fade transitions (transform + opacity only). */
+  @keyframes enterFromBelow {
+    from { opacity: 0; transform: translate3d(0, 42px, 0); }
+    to   { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  @keyframes enterFromAbove {
+    from { opacity: 0; transform: translate3d(0, -42px, 0); }
+    to   { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  @keyframes exitUp {
+    from { opacity: 1; transform: translate3d(0, 0, 0); }
+    to   { opacity: 0; transform: translate3d(0, -34px, 0); }
+  }
+  @keyframes exitDown {
+    from { opacity: 1; transform: translate3d(0, 0, 0); }
+    to   { opacity: 0; transform: translate3d(0, 34px, 0); }
+  }
+  .screen.anim-in-down  { position: relative; z-index: 2; animation: enterFromBelow 420ms cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform, opacity; }
+  .screen.anim-in-up    { position: relative; z-index: 2; animation: enterFromAbove 420ms cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform, opacity; }
+  .screen.anim-out-up   { display: flex; position: absolute; inset: 0; bottom: calc(66px + env(safe-area-inset-bottom)); z-index: 1; pointer-events: none; animation: exitUp 320ms cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform, opacity; }
+  .screen.anim-out-down { display: flex; position: absolute; inset: 0; bottom: calc(66px + env(safe-area-inset-bottom)); z-index: 1; pointer-events: none; animation: exitDown 320ms cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform, opacity; }
+  .nav-dot { transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease; transform: scale(0.3); opacity: 0; }
+  .nav button.active .nav-dot { background: var(--accent); transform: scale(1); opacity: 1; }
+  .scroll-cue-top {
+    padding: 2px 0 4px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .screen.anim-in-down, .screen.anim-in-up, .screen.anim-out-up, .screen.anim-out-down { animation: none !important; }
+    .nav-dot { transition: none !important; }
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 800;
+    font-size: clamp(18px, 5vw, 21px);
+    letter-spacing: -0.025em;
+  }
+
+  .title-lg {
+    margin: 0;
+    font-size: clamp(25px, 6.8vw, 31px);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.25;
+  }
+  .title-lg.ta, .title-lg:lang(ta) {
+    font-weight: 700;
+    letter-spacing: 0;
+    line-height: 1.32;
+  }
+  .subtitle {
+    margin: 6px 0 0;
+    font-size: clamp(13px, 3.6vw, 15px);
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+  .section-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+  .section-label:lang(ta) { letter-spacing: 0; text-transform: none; }
+  .ta {
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
+    line-height: 1.45;
+    letter-spacing: 0;
+  }
+
+  .btn-primary {
+    width: 100%;
+    min-height: 54px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font: 700 clamp(15px, 4vw, 17px) 'Plus Jakarta Sans', 'Noto Sans Tamil', sans-serif;
+    cursor: pointer;
+    touch-action: manipulation;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .btn-primary:active { opacity: 0.88; }
+
+  .btn-secondary {
+    min-height: 46px;
+    padding: 0 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--raised);
+    color: var(--ink);
+    font: 600 14px 'Plus Jakarta Sans', 'Noto Sans Tamil', sans-serif;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .btn-secondary:active { opacity: 0.85; }
+
+  .btn-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--raised);
+    color: var(--ink);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    touch-action: manipulation;
+  }
+  .btn-icon:active { opacity: 0.82; }
+
+  .avatar-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-2);
+    margin-bottom: 6px;
+  }
+  .field input {
+    width: 100%;
+    min-height: 50px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    padding: 0 14px;
+    font: 500 15px 'Plus Jakarta Sans', sans-serif;
+    outline: none;
+  }
+  .field input:focus { border-color: var(--accent); }
+
+  .seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+  .seg button {
+    min-height: 38px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--ink-2);
+    font: 600 13px 'Plus Jakarta Sans', 'Noto Sans Tamil', sans-serif;
+    cursor: pointer;
+    touch-action: manipulation;
+    white-space: nowrap;
+  }
+  .seg button.active {
+    background: var(--raised);
+    border-color: var(--border-hi);
+    color: var(--ink);
+  }
+
+  .hero-launch {
+    width: 100%;
+    min-height: 126px;
+    padding: 20px;
+    border: 0;
+    border-radius: 20px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    touch-action: manipulation;
+  }
+  .hero-launch:active { opacity: 0.9; }
+  .hero-cta-title {
+    font-size: clamp(20px, 5.4vw, 24px);
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+  }
+  .hero-cta-sub {
+    margin-top: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0.88;
+  }
+  .hero-circle {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: var(--accent-ink);
+    color: var(--accent);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .grid2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .tile {
+    min-height: 88px;
+    padding: 13px;
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    background: var(--raised);
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    touch-action: manipulation;
+    min-width: 0;
+  }
+  .tile:active { border-color: var(--border-hi); }
+  .tile-text {
+    font-size: clamp(14px, 3.8vw, 15px);
+    font-weight: 600;
+    line-height: 1.38;
+    overflow-wrap: break-word;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
+  }
+
+  .recent-zone {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-top: 4px;
+    padding-bottom: 18px;
+  }
+  .link-btn {
+    background: none;
+    border: 0;
+    color: var(--accent);
+    font: 700 13px 'Plus Jakarta Sans', 'Noto Sans Tamil', sans-serif;
+    cursor: pointer;
+    padding: 6px 2px;
+  }
+  .scroll-cue {
+    margin-top: 10px;
+    padding: 10px 0 4px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .ledger-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--border);
+    min-width: 0;
+  }
+  .ledger-main { flex: 1; min-width: 0; }
+  .ledger-primary {
+    font-size: clamp(15px, 4vw, 16px);
+    font-weight: 600;
+    line-height: 1.4;
+    overflow-wrap: break-word;
+  }
+  .ledger-secondary {
+    font-size: 13px;
+    color: var(--ink-2);
+    margin-top: 2px;
+    overflow-wrap: break-word;
+  }
+  .ledger-meta {
+    font-size: 12px;
+    color: var(--ink-3);
+    margin-top: 4px;
+  }
+
+  .chip-row { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip {
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--raised);
+    color: var(--ink);
+    font: 600 13px 'Plus Jakarta Sans', sans-serif;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .chip.locked { background: var(--ok-bg); border-color: var(--ok); }
+  .chip.accent { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+  .pill-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex-shrink: 0; }
+
+  .err { color: var(--danger); font-size: 13px; font-weight: 600; min-height: 18px; }
+  .flipped { transform: rotate(180deg); }
+
+  .toggle {
+    width: 48px;
+    height: 28px;
+    border-radius: 999px;
+    border: 1px solid var(--border-hi);
+    background: var(--raised);
+    position: relative;
+    cursor: pointer;
+    padding: 0;
+    flex-shrink: 0;
+  }
+  .toggle::after {
+    content: "";
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    top: 3px;
+    left: 3px;
+    background: var(--ink-3);
+  }
+  .toggle.on { background: var(--accent); border-color: var(--accent); }
+  .toggle.on::after { left: 23px; background: var(--accent-ink); }
+
+  .nav {
+    display: none;
+    grid-template-columns: repeat(3, 1fr);
+    border-top: 1px solid var(--border);
+    background: var(--bg);
+    padding: 6px 8px max(8px, env(safe-area-inset-bottom));
+    flex-shrink: 0;
+  }
+  .nav.show { display: grid; }
+  .nav button {
+    min-height: 52px;
+    background: none;
+    border: 0;
+    color: var(--ink-3);
+    font: 600 12px 'Plus Jakarta Sans', 'Noto Sans Tamil', sans-serif;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    touch-action: manipulation;
+  }
+  .nav button.active { color: var(--ink); }
+  .nav button.active svg { stroke: var(--accent); }
+  .nav-dot { width: 5px; height: 5px; border-radius: 50%; background: transparent; }
+  .nav button.active .nav-dot { background: var(--accent); }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 84px;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: var(--bg);
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    display: none;
+    z-index: 20;
+  }
+  .toast.show { display: block; }
+  .lang-choice {
+    width: 100%;
+    padding: 18px;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .lang-choice.recommended { border-color: var(--accent); }
+  .lang-badge {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .pref-label { font-size: 15px; font-weight: 600; color: var(--ink); }
+  .pref-sub { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+  .settings-speed { width: min(204px, 58%); }
+
+  /* Persistent accessible Hold-to-Send HELP button + lightweight SVG progress ring */
+  .help-fab {
+    position: absolute;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    right: 16px;
+    width: 82px;
+    height: 82px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 15;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .help-fab.has-nav { bottom: calc(78px + env(safe-area-inset-bottom)); }
+  .help-fab.show { display: flex; }
+  .help-fab.left-hand { right: auto; left: 16px; }
+  .vf-box {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    max-height: 280px;
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .vf-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: none;
+  }
+  .vf-video.mirrored { transform: scaleX(-1); }
+  .vf-bracket {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    pointer-events: none;
+    border-color: rgba(248, 247, 244, 0.72);
+    border-style: solid;
+    border-width: 0;
+  }
+  .vf-tl { top: 10px; left: 10px; border-top-width: 1.5px; border-left-width: 1.5px; }
+  .vf-tr { top: 10px; right: 10px; border-top-width: 1.5px; border-right-width: 1.5px; }
+  .vf-bl { bottom: 10px; left: 10px; border-bottom-width: 1.5px; border-left-width: 1.5px; }
+  .vf-br { bottom: 10px; right: 10px; border-bottom-width: 1.5px; border-right-width: 1.5px; }
+  .vf-hud {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(10, 10, 12, 0.85);
+    border: 1px solid var(--border);
+    color: #F8F7F4;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .sign-search {
+    width: 100%;
+    min-height: 40px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--ink);
+    padding: 0 12px;
+    font: 500 13px inherit;
+    outline: none;
+  }
+  .sign-tray {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: 112px;
+    overflow-y: auto;
+  }
+  .help-ring-svg {
+    position: absolute;
+    inset: 0;
+    width: 82px;
+    height: 82px;
+    transform: rotate(-90deg);
+    pointer-events: none;
+  }
+  .help-ring-track {
+    fill: none;
+    stroke: var(--border-hi);
+    stroke-width: 4;
+    opacity: 0.7;
+  }
+  .help-ring-progress {
+    fill: none;
+    stroke: #EF4444;
+    stroke-width: 4.5;
+    stroke-linecap: round;
+  }
+  .help-core {
+    width: 66px;
+    height: 66px;
+    border-radius: 50%;
+    background: #DC2626;
+    color: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 13px;
+    line-height: 1.05;
+    letter-spacing: 0.02em;
+    border: 2px solid var(--bg);
+    transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .help-fab.holding .help-core { transform: scale(0.93); background: #B91C1C; }
+  .help-sub { font-size: 10px; font-weight: 700; opacity: 0.92; margin-top: 2px; }
+
+  /* Full-screen bilingual SOS Help Overlay */
+  .sos-modal {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    background: var(--bg);
+    display: none;
+    flex-direction: column;
+    padding: max(20px, env(safe-area-inset-top)) 18px max(22px, env(safe-area-inset-bottom));
+    gap: 16px;
+    overflow-y: auto;
+  }
+  .sos-modal.show { display: flex; }
+  .sos-banner {
+    background: #DC2626;
+    color: #FFFFFF;
+    border-radius: 20px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .sos-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .sos-link {
+    min-height: 50px;
+    border-radius: 13px;
+    border: 1px solid var(--border);
+    background: var(--raised);
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 14px;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .sos-link.primary { background: #DC2626; color: #FFFFFF; border-color: #DC2626; }
+  .screen.with-fab { padding-bottom: 108px; }
+</style>
+</head>
+<body>
+  <main class="app">
+    <!-- LOGIN / SIGN UP -->
+    <section class="screen active" id="scr-auth">
+      <div class="row">
+        <div class="brand">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round">
+            <path d="M8 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h3"/><path d="M16 4h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3"/>
+            <line x1="12" y1="8" x2="12" y2="16" stroke="var(--ink)"/>
+          </svg>
+          <span>SignSpeak</span>
+        </div>
+      </div>
+
+      <div style="margin-top:20px;">
+        <h1 class="title-lg ta">உள்நுழைக<br/>Sign in</h1>
+        <p class="subtitle">Translate Indian Sign Language into clear speech in Tamil and English.</p>
+      </div>
+
+      <div class="seg">
+        <button id="tab-login" class="active" onclick="setAuthMode('login')">Sign in / உள்நுழை</button>
+        <button id="tab-signup" onclick="setAuthMode('signup')">Sign up / உருவாக்கு</button>
+      </div>
+
+      <div class="field">
+        <label id="lbl-user" for="in-user">Username or email</label>
+        <input id="in-user" placeholder="arun_isl" autocomplete="username" />
+      </div>
+      <div class="field" id="email-wrap" style="display:none;">
+        <label for="in-email">Email</label>
+        <input id="in-email" type="email" placeholder="arun@example.com" autocomplete="email" />
+      </div>
+      <div class="field">
+        <label for="in-pass">Password</label>
+        <input id="in-pass" type="password" placeholder="8+ chars, letter &amp; digit" autocomplete="current-password" />
+      </div>
+      <div id="guardian-fields" style="display:none;flex-direction:column;gap:12px;">
+        <div class="field">
+          <label for="in-gname">Guardian name</label>
+          <input id="in-gname" placeholder="Amma / Appa / Family member" />
+        </div>
+        <div class="field">
+          <label for="in-gphone">Guardian phone number (SMS alert)</label>
+          <input id="in-gphone" type="tel" placeholder="9876543210 or +919876543210" autocomplete="tel" />
+        </div>
+      </div>
+
+      <div class="err" id="auth-err"></div>
+      <button class="btn-primary" id="auth-btn" onclick="submitAuth()">Sign in</button>
+      <p class="subtitle" style="margin-top:auto;text-align:center;font-size:12px;">Your account and phrases stay private on this device.</p>
+    </section>
+
+    <!-- FIRST-LOGIN PRIMARY LANGUAGE PICKER -->
+    <section class="screen" id="scr-onboard">
+      <div style="margin-top:24px;">
+        <h1 class="title-lg ta">உங்கள் முதன்மை மொழியைத் தேர்வு செய்க</h1>
+        <p class="subtitle">Choose your primary language. The other language stays right alongside it.</p>
+      </div>
+      <button class="lang-choice recommended" onclick="completeOnboard('ta')">
+        <div class="row">
+          <strong class="ta" style="font-size:22px;">தமிழ்</strong>
+          <span class="lang-badge">Primary</span>
+        </div>
+        <div class="subtitle" style="margin-top:6px;">Tamil first, with English shown alongside</div>
+      </button>
+      <button class="lang-choice" onclick="completeOnboard('en')">
+        <div class="row">
+          <strong style="font-size:22px;">English</strong>
+          <span class="pill-status">EN + TA</span>
+        </div>
+        <div class="subtitle" style="margin-top:6px;">English first, with Tamil shown alongside</div>
+      </button>
+    </section>
+
+    <!-- PERMISSIONS SETUP (SHOWN ONCE AFTER LANGUAGE PICK) -->
+    <section class="screen" id="scr-perms">
+      <div style="margin-top:16px;">
+        <h1 class="title-lg ta" id="perm-heading">Allow app permissions</h1>
+        <p class="subtitle">On the Android phone app, each permission prompts once so features work smoothly.</p>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:0;padding:4px 15px;">
+        <div class="ledger-row">
+          <div class="ledger-main">
+            <div class="pref-label">Camera</div>
+            <div class="pref-sub ta" id="pm-cam-sub">Read Indian Sign Language gestures</div>
+          </div>
+          <button class="btn-secondary" id="pm-cam-btn" style="min-height:38px;font-size:13px;" onclick="requestBrowserPerm('camera')">Allow</button>
+        </div>
+        <div class="ledger-row">
+          <div class="ledger-main">
+            <div class="pref-label">SMS Alert</div>
+            <div class="pref-sub ta" id="pm-sms-sub">Auto-send SOS to guardian over cell signal</div>
+          </div>
+          <span class="pill-status">Android SIM</span>
+        </div>
+        <div class="ledger-row">
+          <div class="ledger-main">
+            <div class="pref-label">Location</div>
+            <div class="pref-sub ta" id="pm-loc-sub">Attach a map link to emergency SMS</div>
+          </div>
+          <button class="btn-secondary" id="pm-loc-btn" style="min-height:38px;font-size:13px;" onclick="requestBrowserPerm('location')">Allow</button>
+        </div>
+        <div class="ledger-row" style="border-bottom:0;">
+          <div class="ledger-main">
+            <div class="pref-label">Microphone <span style="font-size:11px;color:var(--ink-3);">(optional)</span></div>
+            <div class="pref-sub ta" id="pm-mic-sub">For future hearing-to-Deaf speech input</div>
+          </div>
+          <button class="btn-secondary" id="pm-mic-btn" style="min-height:38px;font-size:13px;" onclick="requestBrowserPerm('mic')">Allow</button>
+        </div>
+      </div>
+      <button class="btn-primary" style="margin-top:auto;" id="perm-continue-btn" onclick="openTab('home')">Continue</button>
+    </section>
+
+    <!-- HOME (TRANSLATE TAB) -->
+    <section class="screen" id="scr-home">
+      <div class="row">
+        <div class="brand">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round">
+            <path d="M8 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h3"/><path d="M16 4h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3"/>
+            <line x1="12" y1="8" x2="12" y2="16" stroke="var(--ink)"/>
+          </svg>
+          <span>SignSpeak</span>
+        </div>
+        <button class="avatar-btn" id="avatar-btn" aria-label="Open settings" onclick="openTab('settings')">S</button>
+      </div>
+
+      <div>
+        <h1 class="title-lg ta" id="home-tagline"></h1>
+        <p class="subtitle ta" id="home-sub"></p>
+      </div>
+
+      <div class="seg">
+        <button id="lang-ta" onclick="setLang('ta')">தமிழ்</button>
+        <button id="lang-en" onclick="setLang('en')">English</button>
+      </div>
+
+      <button class="hero-launch" onclick="openScreen('live')">
+        <div>
+          <div class="hero-cta-title ta" id="cta-start"></div>
+          <div class="hero-cta-sub" id="cta-sub">Point camera at hands to translate</div>
+        </div>
+        <span class="hero-circle" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+        </span>
+      </button>
+
+      <div class="row">
+        <span class="section-label" id="quick-heading">Quick Speak</span>
+      </div>
+      <div class="grid2" id="quick-grid"></div>
+
+      <div class="recent-zone" id="recent-zone">
+        <div class="row">
+          <span class="section-label" id="recent-heading">Recent</span>
+          <button class="link-btn" onclick="openTab('history')" id="see-all-btn">See all →</button>
+        </div>
+        <div id="recent-list"></div>
+        <div class="scroll-cue" id="scroll-cue">
+          <span class="ta" id="scroll-cue-text">Scroll down for full history</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIVE TRANSLATION -->
+    <section class="screen with-fab" id="scr-live">
+      <div class="row">
+        <button class="btn-icon" aria-label="Back" onclick="stopLiveCamera();openTab('home')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+        <span class="pill-status"><span class="status-dot"></span><span id="live-status-pill">Ready</span></span>
+        <button class="btn-secondary" id="cam-toggle-btn" style="min-height:38px;padding:0 12px;font-size:12px;" onclick="toggleLiveCamera()">Start Camera</button>
+      </div>
+
+      <div class="vf-box">
+        <video id="cam-video" class="vf-video mirrored" autoplay playsinline muted></video>
+        <div id="cam-placeholder" style="padding:18px;text-align:center;">
+          <div style="font-size:15px;font-weight:700;" id="cam-placeholder-title">Live ISL Camera</div>
+          <div class="subtitle" style="font-size:12px;" id="cam-placeholder-sub">Tap Start Camera for real-time 2-hand sign recognition, or pick from all 260 trained signs below.</div>
+        </div>
+        <div class="vf-bracket vf-tl"></div><div class="vf-bracket vf-tr"></div>
+        <div class="vf-bracket vf-bl"></div><div class="vf-bracket vf-br"></div>
+        <div class="vf-hud" id="vf-hud">L · R · IDLE</div>
+      </div>
+
+      <div class="card" style="display:flex;flex-direction:column;gap:8px;padding:12px;">
+        <div class="row">
+          <span class="section-label" id="live-picker-label">260 Trained Signs</span>
+          <span class="section-label" id="live-topk" style="color:var(--ink-2);text-transform:none;"></span>
+        </div>
+        <input class="sign-search" id="sign-search" placeholder="Search 260 signs (e.g. hospital, doctor, வணக்கம்)…" oninput="renderSignPad()" />
+        <div class="sign-tray" id="demo-gloss-pad"></div>
+      </div>
+
+      <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
+        <div>
+          <div class="row">
+            <span class="section-label">Recognized signs</span>
+            <span class="section-label" id="live-conf" style="color:var(--ok);"></span>
+          </div>
+          <div class="chip-row" id="active-gloss" style="margin:8px 0 12px;min-height:34px;"></div>
+          <div style="border-top:1px solid var(--border);padding-top:12px;">
+            <div class="ta" id="live-primary" style="font-size:clamp(21px,5.8vw,25px);font-weight:700;min-height:32px;">—</div>
+            <div class="ta" id="live-secondary" style="font-size:14px;color:var(--ink-2);margin-top:4px;"></div>
+          </div>
+        </div>
+        <div class="row">
+          <button class="btn-secondary" onclick="resetSentence()">Clear</button>
+          <button class="btn-primary" style="flex:1;" onclick="speakAndCommitCurrent()" id="live-speak-btn">Speak</button>
+          <button class="btn-secondary" onclick="openShow()">Show</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SHOW & SPEAK -->
+    <section class="screen with-fab" id="scr-show">
+      <div class="row">
+        <button class="btn-icon" aria-label="Back" onclick="openScreen('live')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <span class="section-label">Show &amp; Speak</span>
+        <span class="pill-status" id="show-lang">TA + EN</span>
+      </div>
+
+      <div id="show-canvas" style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:12px 0;">
+        <div class="ta" id="show-primary" style="font-size:clamp(28px,8vw,40px);font-weight:700;line-height:1.25;"></div>
+        <div style="width:52px;height:4px;background:var(--accent);border-radius:2px;"></div>
+        <div class="ta" id="show-secondary" style="font-size:clamp(17px,4.8vw,22px);color:var(--ink-2);"></div>
+      </div>
+
+      <button class="btn-primary" onclick="speakCurrent()">Play Speech</button>
+      <div class="row">
+        <button class="btn-secondary" style="flex:1;" onclick="toggleFlip()">Flip 180°</button>
+        <button class="btn-secondary" style="flex:1;" onclick="copyShow()">Copy</button>
+        <button class="btn-secondary" style="flex:1;" onclick="resetSentence();openTab('home');">Clear</button>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section class="screen" id="scr-history">
+      <div class="scroll-cue-top" id="scroll-up-cue">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+        <span class="ta" id="scroll-up-text">Scroll up for Translate</span>
+      </div>
+      <div class="row">
+        <h1 class="title-lg ta" id="hist-heading">History</h1>
+        <span class="pill-status" id="hist-count">0</span>
+      </div>
+      <div class="seg">
+        <button id="h-all" class="active" onclick="loadHistory(false)">Recent</button>
+        <button id="h-saved" onclick="loadHistory(true)">Saved</button>
+      </div>
+      <div class="chip-row">
+        <button class="chip accent" id="hf-all" onclick="setHistLangFilter('all')">All</button>
+        <button class="chip" id="hf-ta" onclick="setHistLangFilter('ta')">தமிழ்</button>
+        <button class="chip" id="hf-en" onclick="setHistLangFilter('en')">English</button>
+      </div>
+      <div id="hist-list"></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="screen" id="scr-settings">
+      <div class="row">
+        <h1 class="title-lg ta" id="settings-heading">Settings</h1>
+      </div>
+
+      <div class="section-label">Language &amp; Display</div>
+      <div class="ledger-row">
+        <div>
+          <div class="pref-label">Primary language</div>
+          <div class="pref-sub">Other language stays visible below</div>
+        </div>
+        <div class="seg" style="width:146px;">
+          <button id="s-ta" onclick="updatePref({primary_language:'ta'})">தமிழ்</button>
+          <button id="s-en" onclick="updatePref({primary_language:'en'})">EN</button>
+        </div>
+      </div>
+      <div class="ledger-row">
+        <div>
+          <div class="pref-label">Appearance</div>
+          <div class="pref-sub">Switch dark or light mode</div>
+        </div>
+        <div class="seg" style="width:146px;">
+          <button id="t-dark" onclick="updatePref({theme_mode:'dark'})">Dark</button>
+          <button id="t-light" onclick="updatePref({theme_mode:'light'})">Light</button>
+        </div>
+      </div>
+      <div class="ledger-row">
+        <div class="pref-label">Show second language</div>
+        <button class="toggle" id="tg-bi" aria-label="Show second language" onclick="togglePref('show_bilingual_subtitle')"></button>
+      </div>
+
+      <div class="section-label" style="margin-top:6px;">Voice &amp; Feedback</div>
+      <div class="ledger-row">
+        <div class="pref-label">Speech speed</div>
+        <div class="seg settings-speed">
+          <button id="sp-0.75" onclick="updatePref({speech_speed:0.75})">0.75×</button>
+          <button id="sp-1" onclick="updatePref({speech_speed:1})">1×</button>
+          <button id="sp-1.25" onclick="updatePref({speech_speed:1.25})">1.25×</button>
+          <button id="sp-1.5" onclick="updatePref({speech_speed:1.5})">1.5×</button>
+        </div>
+      </div>
+      <div class="ledger-row">
+        <div class="pref-label">Auto-speak phrases</div>
+        <button class="toggle" id="tg-auto" aria-label="Auto-speak phrases" onclick="togglePref('auto_speak')"></button>
+      </div>
+      <div class="ledger-row">
+        <div>
+          <div class="pref-label">Test voice output</div>
+          <div class="pref-sub" id="voice-status-sub">Plays sample in your primary language</div>
+        </div>
+        <button class="btn-secondary" style="min-height:38px;font-size:13px;" onclick="testVoice()">Test</button>
+      </div>
+      <div class="ledger-row">
+        <div class="pref-label">Vibration feedback</div>
+        <button class="toggle" id="tg-haptic" aria-label="Vibration feedback" onclick="togglePref('haptics')"></button>
+      </div>
+      <div class="ledger-row">
+        <div>
+          <div class="pref-label">Mirror selfie hands</div>
+          <div class="pref-sub">Match front camera left/right orientation</div>
+        </div>
+        <button class="toggle" id="tg-mirror" aria-label="Mirror selfie hands" onclick="toggleMirrorHands()"></button>
+      </div>
+
+      <div class="section-label" style="margin-top:6px;">Emergency Help &amp; Guardian</div>
+      <div class="ledger-row">
+        <div>
+          <div class="pref-label">HELP button side</div>
+          <div class="pref-sub">Pick easiest hand to reach</div>
+        </div>
+        <div class="seg" style="width:146px;">
+          <button id="dh-right" onclick="updatePref({dominant_hand:'right'})">Right</button>
+          <button id="dh-left" onclick="updatePref({dominant_hand:'left'})">Left</button>
+        </div>
+      </div>
+      <div class="ledger-row">
+        <div>
+          <div class="pref-label">HELP hold duration</div>
+          <div class="pref-sub">Prevents accidental taps</div>
+        </div>
+        <div class="seg" style="width:154px;">
+          <button id="hd-2000" onclick="updatePref({help_hold_ms:2000})">2s</button>
+          <button id="hd-3000" onclick="updatePref({help_hold_ms:3000})">3s</button>
+          <button id="hd-4000" onclick="updatePref({help_hold_ms:4000})">4s</button>
+        </div>
+      </div>
+      <div class="ledger-row">
+        <div>
+          <div class="pref-label">Share GPS location in SOS</div>
+          <div class="pref-sub">Attach map link when holding HELP</div>
+        </div>
+        <button class="toggle" id="tg-loc" aria-label="Share GPS location in SOS" onclick="toggleShareLoc()"></button>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="section-label">Guardian SMS contact</div>
+        <div class="field"><label for="set-gname">Name</label><input id="set-gname" placeholder="Guardian name" /></div>
+        <div class="field"><label for="set-gphone">Phone number</label><input id="set-gphone" type="tel" placeholder="+919876543210" /></div>
+        <button class="btn-secondary" onclick="saveGuardian()">Save guardian</button>
+      </div>
+
+      <button class="btn-secondary" style="margin-top:auto;" onclick="logout()">Log out</button>
+    </section>
+
+    <!-- PERSISTENT ACCESSIBLE HOLD-TO-SEND HELP BUTTON -->
+    <button class="help-fab" id="help-fab" type="button" aria-label="Hold to send emergency SMS to guardian">
+      <svg class="help-ring-svg" viewBox="0 0 82 82" aria-hidden="true">
+        <circle class="help-ring-track" cx="41" cy="41" r="37"></circle>
+        <circle class="help-ring-progress" id="help-ring-progress" cx="41" cy="41" r="37"
+                stroke-dasharray="232.48" stroke-dashoffset="232.48"></circle>
+        <circle id="help-ring-dot" cx="78" cy="41" r="4" fill="#FFFFFF" opacity="0"></circle>
+      </svg>
+      <span class="help-core">
+        <span id="help-core-label">HELP</span>
+        <span class="help-sub" id="help-core-sub">HOLD</span>
+      </span>
+    </button>
+
+    <!-- FULL-SCREEN BILINGUAL SOS OVERLAY -->
+    <div class="sos-modal" id="sos-modal" role="dialog" aria-modal="true" aria-label="Emergency alert">
+      <div class="sos-banner">
+        <div style="font-size:12px;font-weight:700;letter-spacing:0.06em;opacity:0.9;">EMERGENCY · அவசரம்</div>
+        <div class="ta" id="sos-bystander-ta" style="font-size:26px;font-weight:700;line-height:1.3;">நான் காது கேளாதவர் — உதவி தேவை</div>
+        <div style="font-size:18px;font-weight:700;">I am Deaf — Please help me</div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:8px;">
+        <div class="row">
+          <div class="section-label">Guardian Alert</div>
+          <span class="pill-status" id="sos-loc-badge">Location</span>
+        </div>
+        <div id="sos-status-note" style="font-size:13px;font-weight:700;color:var(--ok);"></div>
+        <div id="sos-guardian-info" style="font-size:16px;font-weight:700;"></div>
+        <pre class="subtitle ta" id="sos-sms-preview" style="margin:4px 0 0;white-space:pre-wrap;font-family:inherit;background:var(--raised);padding:10px 12px;border-radius:10px;border:1px solid var(--border);"></pre>
+        <a id="sos-loc-link" href="#" target="_blank" rel="noopener" style="display:none;color:var(--accent);font-size:13px;font-weight:700;text-decoration:none;margin-top:2px;">Open attached Google Maps pin ↗</a>
+      </div>
+      <div class="sos-actions">
+        <a class="sos-link primary" id="sos-call-guardian" href="#">Call Guardian</a>
+        <a class="sos-link" id="sos-call-112" href="tel:112">Call 112</a>
+      </div>
+      <button class="btn-secondary" style="margin-top:auto;" onclick="closeSosModal()">Close</button>
+    </div>
+
+    <!-- BOTTOM NAVIGATION -->
+    <nav class="nav" id="bottom-nav">
+      <button id="nav-home" class="active" onclick="openTab('home')">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
+        <span id="nv-tr">Translate</span>
+        <span class="nav-dot"></span>
+      </button>
+      <button id="nav-history" onclick="openTab('history')">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+        <span id="nv-hi">History</span>
+        <span class="nav-dot"></span>
+      </button>
+      <button id="nav-settings" onclick="openTab('settings')">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.42 1.09H21a2 2 0 1 1 0 4h-.09c-.65.07-1.16.49-1.51 1.09z"/></svg>
+        <span id="nv-se">Settings</span>
+        <span class="nav-dot"></span>
+      </button>
+    </nav>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+const SPEAKER_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>`;
+const PLAY_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="7 5 19 12 7 19 7 5"/></svg>`;
+const TRASH_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>`;
+const STAR_SVG = (filled) => `<svg width="17" height="17" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+
+const PREVIEW_SIGNS = ["HELLO","I","WATER","NEED","HOSPITAL","WHERE","QUESTION","HELP","ME","TICKET","COUNTER","THANK_YOU","YES","NO","STOP"];
+
+let state = {
+  authMode: "login",
+  token: "",
+  username: "",
+  prefs: null,
+  labels: {},
+  quick: [],
+  lexicon: [],
+  snap: { primary_text: "", secondary_text: "", gloss_tokens: [] },
+  histSavedOnly: false,
+  histLangFilter: "all",
+  flipped: false,
+  currentTab: "auth",
+  scrollLockUntil: 0,
+  touchStartY: null,
+  voices: [],
+  warnedMissingTaVoice: false,
+  camRunning: false,
+  camStream: null,
+  mpHands: null,
+  mpPose: null,
+  camTimer: null,
+};
+
+async function rpc(payload) {
+  const res = await fetch("/api/rpc", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return res.json();
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove("show"), 1800);
+}
+
+function loadVoices() {
+  if (!("speechSynthesis" in window)) return;
+  state.voices = window.speechSynthesis.getVoices() || [];
+  updateVoiceStatusLabel();
+}
+if ("speechSynthesis" in window) {
+  loadVoices();
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+function pickVoiceForLang(lang) {
+  const voices = state.voices.length ? state.voices : (window.speechSynthesis.getVoices() || []);
+  const target = (lang || "en").toLowerCase();
+  if (target === "ta") {
+    return voices.find((v) => (v.lang || "").toLowerCase().startsWith("ta"))
+      || voices.find((v) => (v.name || "").toLowerCase().includes("tamil"))
+      || null;
+  }
+  return voices.find((v) => (v.lang || "").toLowerCase() === "en-in")
+    || voices.find((v) => (v.lang || "").toLowerCase().startsWith("en-"))
+    || voices.find((v) => (v.lang || "").toLowerCase().startsWith("en"))
+    || null;
+}
+
+function updateVoiceStatusLabel() {
+  const el = document.getElementById("voice-status-sub");
+  if (!el || !state.prefs) return;
+  const lang = state.prefs.primary_language || "ta";
+  const v = pickVoiceForLang(lang);
+  if (lang === "ta" && !v) {
+    el.textContent = "Browser has no Tamil voice pack (works natively on Android TTS)";
+  } else if (v) {
+    el.textContent = `Active voice: ${v.name} (${v.lang})`;
+  } else {
+    el.textContent = "Plays sample in your primary language";
+  }
+}
+
+function speak(text, lang) {
+  if (!text || !("speechSynthesis" in window)) return;
+  const targetLang = lang || (state.prefs ? state.prefs.primary_language : "ta");
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  const voice = pickVoiceForLang(targetLang);
+  if (voice) u.voice = voice;
+  u.lang = targetLang === "ta" ? "ta-IN" : "en-IN";
+  u.rate = state.prefs ? state.prefs.speech_speed : 1.0;
+
+  if (targetLang === "ta" && !voice && !state.warnedMissingTaVoice) {
+    state.warnedMissingTaVoice = true;
+    showToast("No Tamil voice pack on desktop browser; Android speaks Tamil natively");
+  }
+  u.onerror = () => {
+    if (targetLang === "ta") showToast("Tamil TTS unavailable on this browser");
+  };
+  window.speechSynthesis.speak(u);
+}
+
+function testVoice() {
+  const lang = state.prefs ? state.prefs.primary_language : "ta";
+  const sample = lang === "ta"
+    ? "வணக்கம், இது தமிழ் குரல் சோதனை."
+    : "Hello, this is your SignSpeak English voice test.";
+  speak(sample, lang);
+}
+
+function escAttr(str) {
+  return String(str || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+}
+
+function applyThemeAndLabels() {
+  const p = state.prefs || { primary_language: "ta", secondary_language: "en", theme_mode: "dark" };
+  const isTa = p.primary_language === "ta";
+  document.documentElement.dataset.theme = p.theme_mode;
+  document.documentElement.lang = p.primary_language;
+  document.getElementById("meta-theme").content = p.theme_mode === "dark" ? "#0A0A0C" : "#F6F4EE";
+
+  const L = state.labels;
+  document.getElementById("home-tagline").textContent = L.app_tagline || (isTa ? "உங்கள் கைகள். அவர்களின் மொழி." : "Your hands. Their language.");
+  document.getElementById("home-sub").textContent = isTa ? "Your hands. Their language." : "உங்கள் கைகள். அவர்களின் மொழி.";
+  document.getElementById("cta-start").textContent = L.start_camera || (isTa ? "கேமராவைத் தொடங்கு" : "Start Live Camera");
+  document.getElementById("cta-sub").textContent = isTa ? "சைகைகளை உடனடியாகக் குரலாக மாற்றவும்" : "Turn hand signs into clear speech";
+  document.getElementById("quick-heading").textContent = isTa ? "விரைவு பேச்சு · Quick Speak" : "Quick Speak";
+  document.getElementById("recent-heading").textContent = isTa ? "சமீபத்தியவை · Recent" : "Recent";
+  document.getElementById("see-all-btn").textContent = isTa ? "அனைத்தும் →" : "See all →";
+  document.getElementById("scroll-cue-text").textContent = isTa ? "முழு வரலாற்றைப் பார்க்க கீழே நகர்த்தவும்" : "Scroll down for full history";
+  document.getElementById("scroll-up-text").textContent = isTa ? "மொழிபெயர்ப்புக்கு மேலே நகர்த்தவும்" : "Scroll up for Translate";
+  document.getElementById("live-speak-btn").textContent = L.speak || (isTa ? "பேசு" : "Speak");
+  document.getElementById("nv-tr").textContent = L.nav_translate || "Translate";
+  document.getElementById("nv-hi").textContent = L.nav_history || "History";
+  document.getElementById("nv-se").textContent = L.nav_settings || "Settings";
+  document.getElementById("hist-heading").textContent = L.nav_history || "History";
+  document.getElementById("settings-heading").textContent = L.nav_settings || "Settings";
+  document.getElementById("avatar-btn").textContent = (state.username || "S").charAt(0).toUpperCase();
+  if (L.perm_title) document.getElementById("perm-heading").textContent = L.perm_title;
+  if (L.perm_camera) document.getElementById("pm-cam-sub").textContent = L.perm_camera;
+  if (L.perm_sms) document.getElementById("pm-sms-sub").textContent = L.perm_sms;
+  if (L.perm_location) document.getElementById("pm-loc-sub").textContent = L.perm_location;
+  if (L.perm_mic) document.getElementById("pm-mic-sub").textContent = L.perm_mic;
+  if (L.perm_continue) document.getElementById("perm-continue-btn").textContent = L.perm_continue;
+
+  ["lang-ta", "s-ta"].forEach((id) => document.getElementById(id).classList.toggle("active", isTa));
+  ["lang-en", "s-en"].forEach((id) => document.getElementById(id).classList.toggle("active", !isTa));
+  document.getElementById("t-dark").classList.toggle("active", p.theme_mode === "dark");
+  document.getElementById("t-light").classList.toggle("active", p.theme_mode === "light");
+  [0.75, 1, 1.25, 1.5].forEach((v) => document.getElementById(`sp-${v}`).classList.toggle("active", Math.abs(p.speech_speed - v) < 0.01));
+  document.getElementById("tg-auto").classList.toggle("on", !!p.auto_speak);
+  document.getElementById("tg-haptic").classList.toggle("on", !!p.haptics);
+  document.getElementById("tg-bi").classList.toggle("on", !!p.show_bilingual_subtitle);
+  const holdMs = p.help_hold_ms || state.defaultHoldMs || 3000;
+  [2000, 3000, 4000].forEach((v) => {
+    const el = document.getElementById(`hd-${v}`);
+    if (el) el.classList.toggle("active", holdMs === v);
+  });
+  const isLeft = p.dominant_hand === "left";
+  document.getElementById("dh-left").classList.toggle("active", isLeft);
+  document.getElementById("dh-right").classList.toggle("active", !isLeft);
+  document.getElementById("help-fab").classList.toggle("left-hand", isLeft);
+  document.getElementById("help-core-label").textContent = isTa ? "உதவி" : "HELP";
+  document.getElementById("help-core-sub").textContent = `${Math.round(holdMs / 1000)}S`;
+  const tgLoc = document.getElementById("tg-loc");
+  if (tgLoc) tgLoc.classList.toggle("on", getShareLocEnabled());
+  const tgMirror = document.getElementById("tg-mirror");
+  if (tgMirror) tgMirror.classList.toggle("on", getMirrorHands());
+  const camVid = document.getElementById("cam-video");
+  if (camVid) camVid.classList.toggle("mirrored", getMirrorHands());
+  updateVoiceStatusLabel();
+  renderQuickSpeak();
+  renderSignPad();
+}
+
+function renderQuickSpeak() {
+  const p = state.prefs || { primary_language: "ta", secondary_language: "en", show_bilingual_subtitle: true };
+  const lang = p.primary_language;
+  document.getElementById("quick-grid").innerHTML = state.quick.map((q) => `
+    <button class="tile" onclick="speak('${escAttr(q[lang])}', '${lang}')">
+      <div class="row" style="width:100%;">
+        <span style="font-size:11px;font-weight:700;color:var(--ink-3);">${lang.toUpperCase()}</span>
+        <span style="color:var(--ink-2);display:flex;">${SPEAKER_SVG}</span>
+      </div>
+      <div class="tile-text ta">${q[lang]}</div>
+    </button>
+  `).join("");
+}
+
+const TRANSITION_CLASSES = ["anim-in-down", "anim-in-up", "anim-out-up", "anim-out-down"];
+
+function openScreen(name, direction = "") {
+  const prevName = state.currentTab;
+  const prevEl = prevName ? document.getElementById("scr-" + prevName) : null;
+  const target = document.getElementById("scr-" + name);
+  if (!target || prevName === name) return;
+
+  state.currentTab = name;
+  document.querySelectorAll(".screen").forEach((s) => {
+    s.classList.remove(...TRANSITION_CLASSES);
+    if (s !== prevEl && s !== target) s.classList.remove("active");
+  });
+
+  if (prevEl && direction) {
+    prevEl.classList.remove("active");
+    prevEl.classList.add(direction === "down" ? "anim-out-up" : "anim-out-down");
+    clearTimeout(openScreen._exitTimer);
+    openScreen._exitTimer = setTimeout(() => {
+      prevEl.classList.remove("anim-out-up", "anim-out-down");
+    }, 340);
+  } else if (prevEl) {
+    prevEl.classList.remove("active");
+  }
+
+  target.classList.add("active");
+  target.scrollTop = 0;
+  if (direction) {
+    void target.offsetWidth; // Restart keyframe cleanly on repeat switches.
+    target.classList.add(direction === "down" ? "anim-in-down" : "anim-in-up");
+    clearTimeout(openScreen._enterTimer);
+    openScreen._enterTimer = setTimeout(() => {
+      target.classList.remove("anim-in-down", "anim-in-up");
+    }, 440);
+  }
+  const hasNav = ["home", "history", "settings"].includes(name);
+  document.getElementById("bottom-nav").classList.toggle("show", hasNav);
+  const showFab = ["home", "history", "settings", "live", "show"].includes(name);
+  const fab = document.getElementById("help-fab");
+  fab.classList.toggle("show", showFab);
+  fab.classList.toggle("has-nav", hasNav);
+  document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("with-fab", showFab));
+}
+
+function openTab(tab, direction = "") {
+  state.scrollLockUntil = Date.now() + 650;
+  const inferred = direction || (state.currentTab === "home" && tab === "history" ? "down"
+    : (state.currentTab === "history" && tab === "home" ? "up" : ""));
+  openScreen(tab, inferred);
+  ["home", "history", "settings"].forEach((t) => document.getElementById("nav-" + t).classList.toggle("active", t === tab));
+  if (tab === "history") loadHistory(state.histSavedOnly);
+  if (tab === "home") loadRecent();
+  if (tab === "settings") loadGuardian();
+}
+
+// --- Smooth, GPU-only bidirectional scroll: Home <-> History ---
+function jumpToHistoryFromScroll() {
+  if (state.currentTab !== "home" || Date.now() < state.scrollLockUntil) return;
+  openTab("history", "down");
+}
+
+function jumpToHomeFromScroll() {
+  if (state.currentTab !== "history" || Date.now() < state.scrollLockUntil) return;
+  openTab("home", "up");
+}
+
+(function bindBidirectionalScroll() {
+  const home = document.getElementById("scr-home");
+  const recent = document.getElementById("recent-zone");
+  const hist = document.getElementById("scr-history");
+
+  let homeRaf = false;
+  home.addEventListener("scroll", () => {
+    if (homeRaf || state.currentTab !== "home") return;
+    homeRaf = true;
+    requestAnimationFrame(() => {
+      homeRaf = false;
+      if (home.scrollTop >= 44) jumpToHistoryFromScroll();
+    });
+  }, { passive: true });
+
+  // Wheel / touch upward swipe on Home Recents (works even on tall phones with no overflow).
+  recent.addEventListener("wheel", (e) => {
+    if (e.deltaY > 18) jumpToHistoryFromScroll();
+  }, { passive: true });
+  recent.addEventListener("touchstart", (e) => {
+    state.touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+  recent.addEventListener("touchmove", (e) => {
+    if (state.touchStartY === null) return;
+    if (state.touchStartY - e.touches[0].clientY > 28) {
+      state.touchStartY = null;
+      jumpToHistoryFromScroll();
+    }
+  }, { passive: true });
+  recent.addEventListener("touchend", () => { state.touchStartY = null; }, { passive: true });
+
+  // Return to Translate (Home) ONLY when already at top of History and user scrolls/pulls up.
+  let histTouchStartY = null;
+  let histStartedAtTop = false;
+  hist.addEventListener("wheel", (e) => {
+    if (hist.scrollTop <= 2 && e.deltaY < -20) jumpToHomeFromScroll();
+  }, { passive: true });
+  hist.addEventListener("touchstart", (e) => {
+    histStartedAtTop = hist.scrollTop <= 2;
+    histTouchStartY = e.touches[0].clientY;
+  }, { passive: true });
+  hist.addEventListener("touchmove", (e) => {
+    if (!histStartedAtTop || histTouchStartY === null) return;
+    if (hist.scrollTop <= 2 && e.touches[0].clientY - histTouchStartY > 34) {
+      histTouchStartY = null;
+      jumpToHomeFromScroll();
+    }
+  }, { passive: true });
+  hist.addEventListener("touchend", () => { histTouchStartY = null; histStartedAtTop = false; }, { passive: true });
+})();
+
+function setAuthMode(mode) {
+  state.authMode = mode;
+  document.getElementById("tab-login").classList.toggle("active", mode === "login");
+  document.getElementById("tab-signup").classList.toggle("active", mode === "signup");
+  document.getElementById("email-wrap").style.display = mode === "signup" ? "block" : "none";
+  document.getElementById("guardian-fields").style.display = mode === "signup" ? "flex" : "none";
+  document.getElementById("lbl-user").textContent = mode === "signup" ? "Username" : "Username or email";
+  document.getElementById("auth-btn").textContent = mode === "signup" ? "Create account" : "Sign in";
+  document.getElementById("auth-err").textContent = "";
+}
+
+async function submitAuth() {
+  const user = document.getElementById("in-user").value.trim();
+  const email = document.getElementById("in-email").value.trim();
+  const password = document.getElementById("in-pass").value;
+  const guardian_name = document.getElementById("in-gname").value.trim();
+  const guardian_phone = document.getElementById("in-gphone").value.trim();
+  document.getElementById("auth-err").textContent = "";
+
+  if (state.authMode === "signup") {
+    const sr = await rpc({ action: "signup", username: user, email, password, guardian_name, guardian_phone });
+    if (!sr.ok) { document.getElementById("auth-err").textContent = sr.error; return; }
+  }
+  const lr = await rpc({ action: "login", login: user, password });
+  if (!lr.ok) { document.getElementById("auth-err").textContent = lr.error; return; }
+
+  state.token = lr.token;
+  state.username = lr.username || user;
+  const pr = await rpc({ action: "get_prefs", token: state.token });
+  state.prefs = pr.preferences;
+  await refreshLabels();
+  if (lr.onboarding_required) { openScreen("onboard"); } else { openTab("home"); }
+}
+
+async function completeOnboard(lang) {
+  const r = await rpc({ action: "onboard", token: state.token, primary_language: lang });
+  if (!r.ok) return;
+  state.prefs = r.preferences;
+  await refreshLabels();
+  openScreen("perms");
+}
+
+function setPermBtnState(id, label, granted) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = label;
+  el.style.borderColor = granted ? "var(--ok)" : "var(--border)";
+  el.style.color = granted ? "var(--ok)" : "var(--ink)";
+}
+
+const LAST_LOC_KEY = "signspeak_last_loc";
+const SHARE_LOC_KEY = "signspeak_share_loc";
+const MIRROR_HANDS_KEY = "signspeak_mirror_hands";
+
+function getMirrorHands() {
+  const saved = localStorage.getItem(MIRROR_HANDS_KEY);
+  if (saved !== null) return saved === "true";
+  return state.defaultMirrorHands !== false;
+}
+
+function toggleMirrorHands() {
+  localStorage.setItem(MIRROR_HANDS_KEY, getMirrorHands() ? "false" : "true");
+  applyThemeAndLabels();
+}
+
+function getShareLocEnabled() {
+  return localStorage.getItem(SHARE_LOC_KEY) !== "false";
+}
+
+function toggleShareLoc() {
+  localStorage.setItem(SHARE_LOC_KEY, getShareLocEnabled() ? "false" : "true");
+  applyThemeAndLabels();
+}
+
+function saveLocFix(pos) {
+  const fix = {
+    lat: Number(pos.coords.latitude),
+    lon: Number(pos.coords.longitude),
+    acc: Number(pos.coords.accuracy || 0),
+    ts: Date.now(),
+  };
+  try { localStorage.setItem(LAST_LOC_KEY, JSON.stringify(fix)); } catch (_) {}
+  return fix;
+}
+
+function readSavedLocFix() {
+  try {
+    const raw = localStorage.getItem(LAST_LOC_KEY);
+    if (!raw) return null;
+    const fix = JSON.parse(raw);
+    if (typeof fix.lat === "number" && typeof fix.lon === "number") return fix;
+  } catch (_) {}
+  return null;
+}
+
+function resolveSosLocation() {
+  if (!getShareLocEnabled()) return Promise.resolve({});
+  const cached = readSavedLocFix();
+  if (cached && (Date.now() - cached.ts) <= 120000) {
+    return Promise.resolve({
+      latitude: cached.lat,
+      longitude: cached.lon,
+      accuracy_m: cached.acc || 0,
+      location_stale: false,
+    });
+  }
+  if (!navigator.geolocation) {
+    return Promise.resolve(cached ? {
+      latitude: cached.lat,
+      longitude: cached.lon,
+      accuracy_m: cached.acc || 0,
+      location_stale: true,
+    } : {});
+  }
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = (res) => { if (!settled) { settled = true; resolve(res); } };
+    const timer = setTimeout(() => {
+      done(cached ? {
+        latitude: cached.lat,
+        longitude: cached.lon,
+        accuracy_m: cached.acc || 0,
+        location_stale: true,
+      } : {});
+    }, 2600);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        clearTimeout(timer);
+        const fix = saveLocFix(pos);
+        done({
+          latitude: fix.lat,
+          longitude: fix.lon,
+          accuracy_m: fix.acc,
+          location_stale: false,
+        });
+      },
+      () => {
+        clearTimeout(timer);
+        done(cached ? {
+          latitude: cached.lat,
+          longitude: cached.lon,
+          accuracy_m: cached.acc || 0,
+          location_stale: true,
+        } : {});
+      },
+      { enableHighAccuracy: true, timeout: 2500, maximumAge: 120000 }
+    );
+  });
+}
+
+async function requestBrowserPerm(kind) {
+  try {
+    if (kind === "camera" && navigator.mediaDevices) {
+      const s = await navigator.mediaDevices.getUserMedia({ video: true });
+      s.getTracks().forEach((t) => t.stop());
+      setPermBtnState("pm-cam-btn", "Allowed", true);
+    } else if (kind === "mic" && navigator.mediaDevices) {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+      s.getTracks().forEach((t) => t.stop());
+      setPermBtnState("pm-mic-btn", "Allowed", true);
+    } else if (kind === "location" && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          saveLocFix(pos);
+          setPermBtnState("pm-loc-btn", "Allowed", true);
+        },
+        () => setPermBtnState("pm-loc-btn", "Denied", false),
+        { enableHighAccuracy: true, timeout: 6000, maximumAge: 60000 }
+      );
+    }
+  } catch (_) {
+    if (kind === "camera") setPermBtnState("pm-cam-btn", "Denied", false);
+    if (kind === "mic") setPermBtnState("pm-mic-btn", "Denied", false);
+  }
+}
+
+async function refreshLabels() {
+  const lang = state.prefs ? state.prefs.primary_language : "ta";
+  const r = await rpc({ action: "labels", lang });
+  if (r.ok) state.labels = r.labels;
+  applyThemeAndLabels();
+}
+
+async function setLang(lang) { await updatePref({ primary_language: lang }); }
+
+async function updatePref(patch) {
+  const r = await rpc({ action: "update_prefs", token: state.token, ...patch });
+  if (!r.ok) return;
+  state.prefs = r.preferences;
+  await refreshLabels();
+}
+
+function togglePref(key) {
+  if (state.prefs) updatePref({ [key]: !state.prefs[key] });
+}
+
+function renderSignPad() {
+  const pad = document.getElementById("demo-gloss-pad");
+  if (!pad) return;
+  const q = (document.getElementById("sign-search")?.value || "").trim().toLowerCase();
+  const lang = state.prefs ? state.prefs.primary_language : "ta";
+  const list = state.lexicon.filter((item) => {
+    if (!q) return true;
+    return item.gloss.includes(q) || item.en.toLowerCase().includes(q) || item.ta.includes(q);
+  }).slice(0, q ? 40 : 24);
+  pad.innerHTML = list.map((item) =>
+    `<button class="chip ta" onclick="pushGloss('${item.gloss}')">${item[lang] || item.en} <span style="opacity:0.55;font-size:11px;">(${item.gloss})</span></button>`
+  ).join("") || `<span class="subtitle" style="font-size:12px;">No matching sign</span>`;
+}
+
+function applyTranslationSnapshot(r) {
+  state.snap = r;
+  document.getElementById("live-status-pill").textContent = r.state === "sign_locked" ? "Locked" : (r.state === "tracking" ? "Tracking" : "Listening");
+  document.getElementById("live-conf").textContent = r.confidence > 0 ? `${Math.round(r.confidence * 100)}%` : "";
+  const hud = document.getElementById("vf-hud");
+  if (hud) {
+    const l = r.left_hand_ok ? "L ✓" : "L ·";
+    const rv = r.right_hand_ok ? "R ✓" : "R ·";
+    const buf = r.frames_buffered ? ` · ${r.frames_buffered}/${state.seqLen || 30}` : "";
+    hud.textContent = `${l}  ${rv}${buf}`;
+  }
+  const topkEl = document.getElementById("live-topk");
+  if (topkEl) {
+    topkEl.textContent = (r.top_k && r.top_k.length)
+      ? r.top_k.map((c) => `${c.label} ${Math.round(c.confidence * 100)}%`).join(" · ")
+      : "";
+  }
+  document.getElementById("active-gloss").innerHTML = (r.gloss_tokens || []).map((t, i) =>
+    `<span class="chip ${i === r.gloss_tokens.length - 1 ? 'locked' : ''}">${t.toUpperCase()}</span>`
+  ).join("");
+  document.getElementById("live-primary").textContent = r.primary_text || "—";
+  document.getElementById("live-secondary").textContent = (state.prefs && state.prefs.show_bilingual_subtitle) ? (r.secondary_text || "") : "";
+  if (r.sentence_complete && state.prefs && state.prefs.auto_speak && r.primary_text) {
+    speak(r.primary_text, r.primary_lang);
+  }
+}
+
+async function pushGloss(gloss) {
+  const r = await rpc({ action: "submit_gloss", token: state.token, gloss, confidence: 0.94, repeat: 4 });
+  if (!r.ok) return;
+  applyTranslationSnapshot(r);
+}
+
+async function speakAndCommitCurrent() {
+  if (!state.snap.primary_text) return;
+  speakCurrent();
+  if (!state.snap.sentence_complete && state.token) {
+    await rpc({ action: "commit_sentence", token: state.token });
+  }
+}
+
+// --- Live Camera + MediaPipe Hand/Pose Landmarker -> C++20 GRU ---
+async function ensureMediaPipeLoaded() {
+  if (state.mpHands && state.mpPose) return true;
+  const mpUrl = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/vision_bundle.mjs";
+  const mp = await import(mpUrl);
+  const wasm = await mp.FilesetResolver.forVisionTasks(
+    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm"
+  );
+  state.mpHands = await mp.HandLandmarker.createFromOptions(wasm, {
+    baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task" },
+    runningMode: "VIDEO",
+    numHands: 2,
+  });
+  state.mpPose = await mp.PoseLandmarker.createFromOptions(wasm, {
+    baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task" },
+    runningMode: "VIDEO",
+    numPoses: 1,
+  });
+  return true;
+}
+
+async function toggleLiveCamera() {
+  if (state.camRunning) { stopLiveCamera(); return; }
+  const btn = document.getElementById("cam-toggle-btn");
+  const vid = document.getElementById("cam-video");
+  const ph = document.getElementById("cam-placeholder");
+  btn.textContent = "Loading…";
+  try {
+    state.camStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user", width: { ideal: 480 }, height: { ideal: 360 }, frameRate: { ideal: 20 } },
+      audio: false,
+    });
+    vid.srcObject = state.camStream;
+    await vid.play();
+    vid.style.display = "block";
+    ph.style.display = "none";
+    await ensureMediaPipeLoaded();
+    state.camRunning = true;
+    btn.textContent = "Stop Camera";
+    scheduleCamTick();
+  } catch (err) {
+    stopLiveCamera();
+    showToast("Camera/landmark model unavailable — use 260-sign picker below");
+  }
+}
+
+function stopLiveCamera() {
+  state.camRunning = false;
+  if (state.camTimer) { clearTimeout(state.camTimer); state.camTimer = null; }
+  if (state.camStream) {
+    state.camStream.getTracks().forEach((t) => t.stop());
+    state.camStream = null;
+  }
+  const vid = document.getElementById("cam-video");
+  if (vid) { vid.srcObject = null; vid.style.display = "none"; }
+  const ph = document.getElementById("cam-placeholder");
+  if (ph) ph.style.display = "block";
+  const btn = document.getElementById("cam-toggle-btn");
+  if (btn) btn.textContent = "Start Camera";
+}
+
+function toVec(lm) { return [lm.x, lm.y, lm.z || 0]; }
+
+function scheduleCamTick() {
+  if (!state.camRunning) return;
+  state.camTimer = setTimeout(async () => {
+    const vid = document.getElementById("cam-video");
+    if (!state.camRunning || !vid || vid.readyState < 2) { scheduleCamTick(); return; }
+    const ts = performance.now();
+    try {
+      const hRes = state.mpHands.detectForVideo(vid, ts);
+      const pRes = state.mpPose.detectForVideo(vid, ts);
+      let left_hand = null;
+      let right_hand = null;
+      if (hRes && hRes.landmarks) {
+        hRes.landmarks.forEach((pts, idx) => {
+          const cat = hRes.handednesses?.[idx]?.[0]?.categoryName || "";
+          const vec = pts.map(toVec);
+          if (cat === "Left" && !left_hand) left_hand = vec;
+          else if (cat === "Right" && !right_hand) right_hand = vec;
+          else if (!left_hand) left_hand = vec;
+          else right_hand = vec;
+        });
+      }
+      const pose = pRes?.landmarks?.[0] || null;
+      const payload = {
+        action: "predict_landmarks",
+        token: state.token,
+        timestamp_ms: Math.round(ts),
+        swap_hands: getMirrorHands(),
+      };
+      if (left_hand) payload.left_hand = left_hand;
+      if (right_hand) payload.right_hand = right_hand;
+      if (pose && pose.length > 12) {
+        payload.pose_head = [0, 7, 8, 9, 10].map((i) => toVec(pose[i]));
+        payload.left_shoulder = toVec(pose[11]);
+        payload.right_shoulder = toVec(pose[12]);
+      }
+      const snap = await rpc(payload);
+      if (snap.ok) applyTranslationSnapshot(snap);
+    } catch (_) {}
+    scheduleCamTick();
+  }, 65);
+}
+
+async function resetSentence() {
+  await rpc({ action: "reset_sentence", token: state.token });
+  state.snap = { primary_text: "", secondary_text: "", gloss_tokens: [] };
+  document.getElementById("active-gloss").innerHTML = "";
+  document.getElementById("live-primary").textContent = "—";
+  document.getElementById("live-secondary").textContent = "";
+  document.getElementById("live-conf").textContent = "";
+  document.getElementById("live-status-pill").textContent = "Ready";
+}
+
+function speakCurrent() {
+  if (state.snap.primary_text) speak(state.snap.primary_text, state.prefs ? state.prefs.primary_language : "ta");
+}
+
+function openShow() {
+  document.getElementById("show-primary").textContent = state.snap.primary_text || "No message yet";
+  document.getElementById("show-secondary").textContent = state.snap.secondary_text || "";
+  document.getElementById("show-lang").textContent = state.prefs.primary_language === "ta" ? "TA + EN" : "EN + TA";
+  document.getElementById("show-canvas").classList.remove("flipped");
+  state.flipped = false;
+  openScreen("show");
+}
+
+function toggleFlip() {
+  state.flipped = !state.flipped;
+  document.getElementById("show-canvas").classList.toggle("flipped", state.flipped);
+}
+
+function copyShow() {
+  if (!navigator.clipboard || !state.snap.primary_text) return;
+  navigator.clipboard.writeText(`${state.snap.primary_text}\n${state.snap.secondary_text}`).then(() => showToast("Copied"));
+}
+
+async function loadRecent() {
+  const r = await rpc({ action: "history", token: state.token, saved_only: false, limit: 3 });
+  if (!r.ok) return;
+  document.getElementById("recent-list").innerHTML = r.items.length
+    ? r.items.map((item) => `
+      <div class="ledger-row">
+        <div class="ledger-main">
+          <div class="ledger-primary ta">${item.primary_text}</div>
+          <div class="ledger-secondary ta">${item.secondary_text}</div>
+        </div>
+        <button class="btn-icon" aria-label="Play" onclick="speak('${escAttr(item.primary_text)}','${item.primary_lang}')">${PLAY_SVG}</button>
+      </div>`).join("")
+    : `<div class="subtitle" style="padding:10px 0;">Your recent translations will appear here.</div>`;
+}
+
+function setHistLangFilter(lang) {
+  state.histLangFilter = lang;
+  ["all", "ta", "en"].forEach((k) => {
+    const el = document.getElementById(`hf-${k}`);
+    if (el) el.classList.toggle("accent", lang === k);
+  });
+  loadHistory(state.histSavedOnly);
+}
+
+async function loadHistory(savedOnly) {
+  state.histSavedOnly = savedOnly;
+  document.getElementById("h-all").classList.toggle("active", !savedOnly);
+  document.getElementById("h-saved").classList.toggle("active", savedOnly);
+  const r = await rpc({ action: "history", token: state.token, saved_only: savedOnly, limit: 50 });
+  if (!r.ok) return;
+  const filtered = state.histLangFilter === "all"
+    ? r.items
+    : r.items.filter((it) => it.primary_lang === state.histLangFilter);
+  document.getElementById("hist-count").textContent = `${filtered.length}`;
+  document.getElementById("hist-list").innerHTML = filtered.length
+    ? filtered.map((item) => `
+      <div class="ledger-row">
+        <div class="ledger-main">
+          <div class="ledger-primary ta">${item.primary_text}</div>
+          <div class="ledger-secondary ta">${item.secondary_text}</div>
+          <div class="ledger-meta">${item.primary_lang.toUpperCase()} · ${item.category}</div>
+        </div>
+        <button class="btn-icon" aria-label="Save" style="color:${item.saved ? 'var(--accent)' : 'var(--ink-2)'};" onclick="toggleSaved(${item.id},${!item.saved})">${STAR_SVG(item.saved)}</button>
+        <button class="btn-icon" aria-label="Play" onclick="speak('${escAttr(item.primary_text)}','${item.primary_lang}')">${PLAY_SVG}</button>
+        <button class="btn-icon" aria-label="Delete" onclick="delItem(${item.id})">${TRASH_SVG}</button>
+      </div>`).join("")
+    : `<div class="subtitle" style="padding:18px 0;">No saved translations yet.</div>`;
+}
+
+async function toggleSaved(id, saved) {
+  await rpc({ action: "set_saved", token: state.token, id, saved });
+  loadHistory(state.histSavedOnly);
+}
+
+async function delItem(id) {
+  await rpc({ action: "delete_history", token: state.token, id });
+  loadHistory(state.histSavedOnly);
+}
+
+async function logout() {
+  await rpc({ action: "logout", token: state.token });
+  state.token = "";
+  state.username = "";
+  state.prefs = null;
+  state.snap = { primary_text: "", secondary_text: "", gloss_tokens: [] };
+  try { localStorage.removeItem(LAST_LOC_KEY); } catch (_) {}
+  document.getElementById("in-pass").value = "";
+  document.getElementById("auth-err").textContent = "";
+  closeSosModal();
+  openScreen("auth");
+}
+
+async function loadGuardian() {
+  if (!state.token) return;
+  const r = await rpc({ action: "get_guardian", token: state.token });
+  if (r.ok && r.guardian) {
+    document.getElementById("set-gname").value = r.guardian.name;
+    document.getElementById("set-gphone").value = r.guardian.phone;
+  } else {
+    document.getElementById("set-gname").value = "";
+    document.getElementById("set-gphone").value = "";
+  }
+}
+
+async function saveGuardian() {
+  const name = document.getElementById("set-gname").value.trim();
+  const phone = document.getElementById("set-gphone").value.trim();
+  const r = await rpc({ action: "update_guardian", token: state.token, name, phone });
+  if (!r.ok) { showToast(r.error); return; }
+  document.getElementById("set-gphone").value = r.guardian.phone;
+  showToast("Guardian saved");
+}
+
+function pulseHaptic(pattern) {
+  if (state.prefs && !state.prefs.haptics) return;
+  if (navigator.vibrate) navigator.vibrate(pattern);
+}
+
+function closeSosModal() {
+  document.getElementById("sos-modal").classList.remove("show");
+}
+
+async function fireHelpAlert() {
+  pulseHaptic([120, 50, 180]);
+  const locPayload = await resolveSosLocation();
+  const r = await rpc({ action: "trigger_help", token: state.token, ...locPayload });
+  if (!r.ok) {
+    showToast(r.error || "Could not send alert");
+    return;
+  }
+  document.getElementById("sos-guardian-info").textContent = `${r.guardian_name} · ${r.guardian_phone}`;
+  document.getElementById("sos-sms-preview").textContent = r.sms_preview || `${r.message_ta}\n${r.message_en}`;
+  document.getElementById("sos-status-note").textContent =
+    r.status === "sent"
+      ? `Alert sent immediately to ${r.guardian_name}`
+      : "Alert queued — sends automatically via SIM on the Android app";
+
+  const badge = document.getElementById("sos-loc-badge");
+  if (r.location_status === "live") {
+    badge.textContent = locPayload.accuracy_m ? `Live GPS ±${Math.round(locPayload.accuracy_m)}m` : "Live GPS";
+  } else if (r.location_status === "last_known") {
+    badge.textContent = "Last known GPS";
+  } else {
+    badge.textContent = "Location unavailable";
+  }
+
+  const locEl = document.getElementById("sos-loc-link");
+  if (r.location_text) {
+    locEl.href = r.location_text;
+    locEl.style.display = "inline-block";
+  } else {
+    locEl.style.display = "none";
+  }
+  document.getElementById("sos-call-guardian").href = `tel:${r.guardian_phone}`;
+  document.getElementById("sos-call-112").href = `tel:${r.emergency_number || "112"}`;
+  document.getElementById("sos-modal").classList.add("show");
+  speak(r.message_ta, "ta");
+}
+
+// --- Hold-to-Send HELP ring controller (2s–4s, smooth SVG stroke-dashoffset + haptics) ---
+(function bindHelpHold() {
+  const fab = document.getElementById("help-fab");
+  const ring = document.getElementById("help-ring-progress");
+  const dot = document.getElementById("help-ring-dot");
+  const lbl = document.getElementById("help-core-label");
+  const sub = document.getElementById("help-core-sub");
+  const CIRC = 2 * Math.PI * 37; // 232.48
+  let rafId = null;
+  let holding = false;
+  let startMs = 0;
+  let lastSecTick = -1;
+
+  function setProgress(frac) {
+    const clamped = Math.max(0, Math.min(1, frac));
+    ring.setAttribute("stroke-dashoffset", String(CIRC * (1 - clamped)));
+    if (clamped > 0) {
+      const ang = clamped * Math.PI * 2;
+      dot.setAttribute("cx", String(41 + 37 * Math.cos(ang)));
+      dot.setAttribute("cy", String(41 + 37 * Math.sin(ang)));
+      dot.setAttribute("opacity", "1");
+    } else {
+      dot.setAttribute("opacity", "0");
+    }
+  }
+
+  function resetVisual() {
+    const isTa = state.prefs && state.prefs.primary_language === "ta";
+    const holdMs = (state.prefs && state.prefs.help_hold_ms) || state.defaultHoldMs || 3000;
+    fab.classList.remove("holding");
+    lbl.textContent = isTa ? "உதவி" : "HELP";
+    sub.textContent = `${Math.round(holdMs / 1000)}S`;
+    setProgress(0);
+  }
+
+  function cancelHold() {
+    if (!holding) return;
+    holding = false;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    resetVisual();
+  }
+
+  function tick(now) {
+    if (!holding) return;
+    const holdMs = (state.prefs && state.prefs.help_hold_ms) || state.defaultHoldMs || 3000;
+    const elapsed = now - startMs;
+    const frac = elapsed / holdMs;
+    setProgress(frac);
+
+    const remaining = Math.max(1, Math.ceil((holdMs - elapsed) / 1000));
+    const secIndex = Math.floor(elapsed / 1000);
+    if (secIndex > lastSecTick && elapsed < holdMs) {
+      lastSecTick = secIndex;
+      pulseHaptic(secIndex === 1 ? 35 : 55);
+    }
+    lbl.textContent = String(remaining);
+    sub.textContent = "HOLD";
+
+    if (frac >= 1) {
+      holding = false;
+      rafId = null;
+      resetVisual();
+      fireHelpAlert();
+      return;
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function beginHold(e) {
+    if (holding || !state.token) return;
+    holding = true;
+    startMs = performance.now();
+    lastSecTick = 0;
+    fab.classList.add("holding");
+    if (e && e.pointerId !== undefined && fab.setPointerCapture) {
+      try { fab.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+    pulseHaptic(20);
+    rafId = requestAnimationFrame(tick);
+  }
+
+  fab.addEventListener("pointerdown", beginHold);
+  fab.addEventListener("pointerup", cancelHold);
+  fab.addEventListener("pointercancel", cancelHold);
+  fab.addEventListener("contextmenu", (e) => e.preventDefault());
+  fab.addEventListener("keydown", (e) => {
+    if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); beginHold(null); }
+  });
+  fab.addEventListener("keyup", (e) => {
+    if (e.key === " " || e.key === "Enter") cancelHold();
+  });
+})();
+
+document.getElementById("in-pass").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") submitAuth();
+});
+
+(async function init() {
+  if (document.fonts && document.fonts.load) {
+    Promise.all([
+      document.fonts.load("500 15px 'Noto Sans Tamil'"),
+      document.fonts.load("600 16px 'Noto Sans Tamil'"),
+      document.fonts.load("700 28px 'Noto Sans Tamil'"),
+    ]).catch(() => {});
+  }
+  const b = await rpc({ action: "bootstrap" });
+  if (b.ok) {
+    state.quick = b.quick_speak || [];
+    state.lexicon = b.lexicon || [];
+    state.defaultHoldMs = b.default_hold_ms || 3000;
+    state.defaultMirrorHands = b.mirror_selfie_hands !== false;
+    state.seqLen = b.sequence_length || 30;
+  }
+  await refreshLabels();
+  renderSignPad();
+})();
+</script>
+</body>
+</html>

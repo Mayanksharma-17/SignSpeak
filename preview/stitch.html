@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SignSpeak — Stitch Reference Gallery</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #09090B; color: #F5F4F0; font-family: system-ui, -apple-system, sans-serif; }
+  header { display: flex; justify-content: space-between; align-items: center; max-width: 1440px; margin: 0 auto 24px; border-bottom: 1px solid #27272C; padding-bottom: 16px; }
+  h1 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
+  a.btn { background: #F25C2A; color: #09090B; text-decoration: none; font-weight: 700; padding: 10px 16px; border-radius: 10px; font-size: 13px; }
+  .grid { max-width: 1440px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+  .card { background: #111113; border: 1px solid #27272C; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .card img { width: 100%; border-radius: 10px; border: 1px solid #27272C; display: block; }
+  .meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #9A9AA2; }
+  .meta a { color: #F25C2A; text-decoration: none; font-weight: 600; }
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>SignSpeak — Stitch UI Reference Templates (8 Final Screens)</h1>
+    </div>
+    <a class="btn" href="/">← Open Live C++ Preview App</a>
+  </header>
+  <div class="grid" id="grid"></div>
+<script>
+const screens = [
+  ["01 · Home (Obsidian Signal)", "01_home_obsidian_signal"],
+  ["02 · Live Translation (EN)", "02_live_translation_en"],
+  ["03 · Show & Speak (EN)", "03_show_speak_en"],
+  ["04 · History & Saved", "04_history_saved"],
+  ["05 · Settings & C++ Engine", "05_settings_c_engine"],
+  ["06 · Live Translation (Tamil)", "06_live_translation_tamil"],
+  ["07 · Show & Speak (Tamil)", "07_show_speak_tamil"],
+  ["08 · Home (Daylight Paper)", "08_home_daylight_paper"],
+];
+document.getElementById("grid").innerHTML = screens.map(([label, dir]) => `
+  <div class="card">
+    <img src="/ui_reference/${dir}/screen.png" alt="${label}" loading="lazy" />
+    <div class="meta"><span>${label}</span><a href="/ui_reference/${dir}/code.html" target="_blank">HTML ↗</a></div>
+  </div>
+`).join("");
+</script>
+</body>
+</html>

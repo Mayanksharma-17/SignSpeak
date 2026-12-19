@@ -1,0 +1,24 @@
+{
+  "T": 30,
+  "F": 147,
+  "num_classes": 260,
+  "arch": "gru",
+  "feature_order": [
+    "left_hand(21x3)",
+    "right_hand(21x3)",
+    "pose_head_idx[0,7,8,9,10](5x3)",
+    "pose_shoulders_idx[11,12](2x3)"
+  ],
+  "pose_idx": [
+    0,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+  ],
+  "normalisation": "subtract shoulder midpoint, divide by shoulder width; missing landmarks stay exactly 0; if shoulders are missing use the running median shoulder centre/width",
+  "resampling": "each training clip = the whole sign (idle frames trimmed) resampled to T frames by nearest-index sampling",
+  "hand_slots": "left_hand = signer's left in MediaPipe Holistic convention (unmirrored frames). Tasks HandLandmarker labels are mirrored for selfie input: verify and swap if needed."
+}

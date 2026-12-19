@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>SignSpeak — Settings &amp; On-Device Engine</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Noto+Sans+Tamil:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#F25C2A",
+            "background-light": "#f8f6f5",
+            "background-dark": "#221410",
+          },
+          fontFamily: {
+            "display": ["Public Sans"]
+          },
+          borderRadius: {"DEFAULT": "0.5rem", "lg": "1rem", "xl": "1.5rem", "full": "9999px"},
+        },
+      },
+    }
+  </script>
+<style>
+    :root {
+      --canvas: #09090B;
+      --surface: #111113;
+      --keycap: #1A1A1E;
+      --hairline: #27272C;
+      --hairline-active: #3D3D45;
+      --ink-primary: #F5F4F0;
+      --ink-secondary: #9A9AA2;
+      --ink-tertiary: #85858E;
+      --vermilion: #F25C2A;
+      --jade: #22C58B;
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #050506;
+      color: var(--ink-primary);
+      font-family: 'DM Sans', 'Noto Sans Tamil', sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .font-space {
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    .font-dm {
+      font-family: 'DM Sans', 'Noto Sans Tamil', sans-serif;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .font-tamil {
+      font-family: 'Noto Sans Tamil', 'DM Sans', sans-serif;
+      line-height: 1.35;
+    }
+
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+
+    /* Mobile Instrument Frame: 390x844 */
+    .device-frame {
+      width: 390px;
+      height: 844px;
+      background-color: var(--canvas);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-left: 1px solid var(--hairline);
+      border-right: 1px solid var(--hairline);
+    }
+
+    .scroll-canvas {
+      flex: 1;
+      overflow-y: auto;
+      padding-bottom: 84px;
+      scrollbar-width: none;
+    }
+
+    .scroll-canvas::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Hardware Toggle Switch */
+    .hw-toggle {
+      width: 46px;
+      height: 26px;
+      border-radius: 999px;
+      position: relative;
+      cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease;
+      flex-shrink: 0;
+      padding: 0;
+    }
+
+    .hw-toggle[aria-checked="true"] {
+      background-color: var(--vermilion);
+      border: 1px solid var(--vermilion);
+    }
+
+    .hw-toggle[aria-checked="false"] {
+      background-color: var(--keycap);
+      border: 1px solid var(--hairline-active);
+    }
+
+    .hw-toggle-knob {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      position: absolute;
+      top: 3px;
+      transition: transform 140ms ease, background-color 140ms ease;
+    }
+
+    .hw-toggle[aria-checked="true"] .hw-toggle-knob {
+      background-color: var(--canvas);
+      transform: translateX(23px);
+    }
+
+    .hw-toggle[aria-checked="false"] .hw-toggle-knob {
+      background-color: var(--ink-tertiary);
+      transform: translateX(3px);
+    }
+
+    /* Segmented Keycap */
+    .keycap-group {
+      background-color: var(--keycap);
+      border: 1px solid var(--hairline);
+      border-radius: 10px;
+      padding: 3px;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .keycap-btn {
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.2;
+      color: var(--ink-secondary);
+      background-color: transparent;
+      border: none;
+      cursor: pointer;
+      transition: background-color 120ms ease, color 120ms ease, transform 100ms ease;
+      white-space: nowrap;
+    }
+
+    .keycap-btn:active {
+      transform: scale(0.96);
+    }
+
+    .keycap-btn.active {
+      background-color: var(--vermilion);
+      color: var(--canvas);
+      font-weight: 600;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body>
+<main aria-label="SignSpeak Settings" class="device-frame">
+<!-- 1. Header Row (56px height) -->
+<header class="h-[56px] px-4 flex items-center justify-between shrink-0" style="background-color: #09090B;">
+<h1 class="font-space text-[28px] font-bold tracking-[-0.03em] leading-none" style="color: #F5F4F0;">
+        Settings
+      </h1>
+<span class="font-mono-tech text-[10px] tracking-[0.06em] uppercase" style="color: #85858E;">
+        V1.0 · NDK
+      </span>
+</header>
+<!-- Scrollable Content -->
+<div class="scroll-canvas px-4">
+<!-- 2. Signature 'On-Device Engine & Privacy' Instrument Card -->
+<section aria-label="On-Device Engine and Privacy" class="mt-1 rounded-[16px] p-4" style="background-color: #111113; border: 1px solid #27272C; padding: 12px;">
+<!-- Top Row -->
+<div class="flex items-center justify-between mb-3.5">
+<span class="font-mono-tech text-[10px] font-medium tracking-[0.06em] uppercase" style="color: #85858E;">
+            SIGN ENGINE
+          </span>
+<div class="flex items-center gap-1.5">
+<span class="w-[6px] h-[6px] rounded-full inline-block" style="background-color: #22C58B;"></span>
+<span class="font-mono-tech text-[10px] font-medium tracking-[0.06em] uppercase" style="color: #22C58B;">
+              LOCAL · READY
+            </span>
+</div>
+</div>
+<!-- Middle 2-Column Grid -->
+<div class="grid grid-cols-2 pb-3.5">
+<div class="pr-3" style="border-right: 1px solid #27272C;">
+<div class="font-mono-tech text-[10px] font-medium tracking-[0.06em] uppercase mb-1" style="color: #85858E;">
+              RUNTIME
+            </div>
+<div class="font-space text-[15px] font-semibold tracking-[-0.01em]" style="color: #F5F4F0;">
+              C++ NDK · Offline
+            </div>
+</div>
+<div class="pl-3.5">
+<div class="font-mono-tech text-[10px] font-medium tracking-[0.06em] uppercase mb-1" style="color: #85858E;">
+              PRIVACY
+            </div>
+<div class="font-space text-[15px] font-semibold tracking-[-0.01em]" style="color: #F5F4F0;">
+              No video uploaded
+            </div>
+</div>
+</div>
+<!-- Bottom Compact Mono Row -->
+<div class="pt-2.5" style="border-top: 1px solid #27272C;">
+<p class="font-mono-tech text-[10.5px] tracking-[0.02em] m-0" style="color: #9A9AA2;">
+            MODEL: ISL Core v1 (15 phrases)  ·  RAM &lt;120 MB
+          </p>
+</div>
+</section>
+<!-- 3. Grouped Hairline Preferences -->
+<!-- Section: VOICE OUTPUT -->
+<section aria-labelledby="sec-voice" class="mt-6" style="margin-top: 12px;">
+<h2 class="font-mono-tech text-[10px] font-medium tracking-[0.06em] uppercase mb-2" id="sec-voice" style="color: #85858E;">
+          VOICE OUTPUT
+        </h2>
+<div style="border-top: 1px solid #27272C;">
+<!-- Row: Spoken language -->
+<div class="flex items-center justify-between gap-2 py-2.5" style="border-bottom: 1px solid #27272C;">
+<span class="font-dm text-[14px] font-medium" style="color: #F5F4F0;">Spoken language</span>
+<div aria-label="Spoken language" class="keycap-group" role="group">
+<button class="keycap-btn" data-group="lang" type="button">English</button>
+<button class="keycap-btn font-tamil" data-group="lang" type="button">தமிழ்</button>
+<button class="keycap-btn active" data-group="lang" type="button">Both</button>
+</div>
+</div>
+<!-- Row: Speech speed -->
+<div class="flex items-center justify-between gap-2 py-2.5" style="border-bottom: 1px solid #27272C;">
+<span class="font-dm text-[14px] font-medium" style="color: #F5F4F0;">Speech speed</span>
+<div aria-label="Speech speed" class="keycap-group" role="group">
+<button class="keycap-btn font-mono-tech" data-group="speed" type="button">0.75×</button>
+<button class="keycap-btn font-mono-tech active" data-group="speed" type="button">1.0×</button>
+<button class="keycap-btn font-mono-tech" data-group="speed" type="button">1.25×</button>
+<button class="keycap-btn font-mono-tech" data-group="speed" type="button">1.5×</button>
+</div>
+</div>
+<!-- Row: Preview voice -->
+<div class="py-2.5 flex items-center justify-between" style="border-bottom: 1px solid #27272C;">
+<span class="font-dm text-[14px] font-medium" style="color: #F5F4F0;">Preview voice</span>
+<button aria-label="Preview voice" class="w-10 h-10 rounded-full flex items-center justify-center active:scale-95 transition-transform duration-150" id="preview-voice-btn" style="background-color: #1A1A1E; border: 1px solid #27272C; color: #F5F4F0;" type="button">
+<span class="material-symbols-outlined text-[20px]">volume_up</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Section: RECOGNITION -->
+<section aria-labelledby="sec-recognition" class="mt-6" style="margin-top: 12px;">
+<h2 class="font-mono-tech text-[10px] font-medium tracking-[0.06em] uppercase mb-2" id="sec-recognition" style="color: #85858E;">
+          RECOGNITION
+        </h2>
+<div style="border-top: 1px solid #27272C;">
+<!-- Row: Dominant hand -->
+<div class="flex items-center justify-between gap-2 py-2.5" style="border-bottom: 1px solid #27272C;">
+<span class="font-dm text-[14px] font-medium" style="color: #F5F4F0;">Dominant hand</span>
+<div aria-label="Dominant hand" class="keycap-group" role="group">
+<button class="keycap-btn active" data-group="hand" type="button">Auto</button>
+<button class="keycap-btn" data-group="hand" type="button">Right</button>
+<button class="keycap-btn" data-group="hand" type="button">Left</button>
+</div>
+</div>
+<!-- Row: Auto-speak sentence -->
+<div class="flex items-center justify-between gap-3 py-2.5" style="border-bottom: 1px solid #27272C;">
+<div class="min-w-0">
+<div class="font-dm text-[14px] font-medium" style="color: #F5F4F0;">Auto-speak sentence</div>
+<div class="font-dm text-[12px] mt-0.5" style="color: #9A9AA2;">Speak aloud once sign holds steady</div>
+</div>
+<button aria-checked="true" aria-label="Auto-speak sentence" class="hw-toggle" role="switch" style="width: 44px; height: 24px; padding: 3px; background-color: #F25C2A; border: none; border-radius: 9999px; display: flex; align-items: center; justify-content: flex-end;" type="button">
+<span class="hw-toggle-knob" style="width: 18px; height: 18px; border-radius: 9999px; background-color: #09090B; position: static; transform: none; display: block;"></span>
+</button>
+</div>
+<!-- Row: Haptic lock feedback -->
+<div class="flex items-center justify-between gap-3 py-2.5" style="border-bottom: 1px solid #27272C;">
+<div class="min-w-0">
+<div class="font-dm text-[14px] font-medium" style="color: #F5F4F0;">Haptic lock feedback</div>
+<div class="font-dm text-[12px] mt-0.5" style="color: #9A9AA2;">Short tick when a sign registers</div>
+</div>
+<button aria-checked="true" aria-label="Haptic lock feedback" class="hw-toggle" role="switch" style="width: 44px; height: 24px; padding: 3px; background-color: #F25C2A; border: none; border-radius: 9999px; display: flex; align-items: center; justify-content: flex-end;" type="button">
+<span class="hw-toggle-knob" style="width: 18px; height: 18px; border-radius: 9999px; background-color: #09090B; position: static; transform: none; display: block;"></span>
+</button>
+</div>
+</div>
+</section>
+<!-- Section: DISPLAY -->
+<section aria-labelledby="sec-display" class="mt-6 mb-4" style="margin-top: 12px;">
+<h2 class="font-mono-tech text-[10px] font-medium tracking-[0.06em] uppercase mb-2" id="sec-display" style="color: #85858E;">
+          DISPLAY
+        </h2>
+<div style="border-top: 1px solid #27272C;">
+<!-- Row: Outdoor daylight mode -->
+<div class="flex items-center justify-between gap-3 py-2.5" style="border-bottom: 1px solid #27272C;">
+<div class="min-w-0">
+<div class="font-dm text-[14px] font-medium" style="color: #F5F4F0;">Outdoor daylight mode</div>
+<div class="font-dm text-[12px] mt-0.5" style="color: #9A9AA2;">Warm light palette for direct sunlight</div>
+</div>
+<button aria-checked="false" aria-label="Outdoor daylight mode" class="hw-toggle" role="switch" type="button">
+<span class="hw-toggle-knob"></span>
+</button>
+</div>
+<!-- Row: Bilingual Tamil subtitle -->
+<div class="flex items-center justify-between gap-3 py-2.5" style="border-bottom: 1px solid #27272C;">
+<div class="min-w-0">
+<div class="font-dm text-[14px] font-medium" style="color: #F5F4F0;">Bilingual Tamil subtitle</div>
+</div>
+<button aria-checked="true" aria-label="Bilingual Tamil subtitle" class="hw-toggle" role="switch" style="width: 44px; height: 24px; padding: 3px; background-color: #F25C2A; border: none; border-radius: 9999px; display: flex; align-items: center; justify-content: flex-end;" type="button">
+<span class="hw-toggle-knob" style="width: 18px; height: 18px; border-radius: 9999px; background-color: #09090B; position: static; transform: none; display: block;"></span>
+</button>
+</div>
+</div>
+</section>
+</div>
+<!-- 4. Bottom Navigation Bar (68px tall, #09090B solid with 1px #27272C top hairline) -->
+<nav aria-label="Primary Navigation" class="h-[68px] w-full absolute bottom-0 left-0 z-50 flex justify-around items-center px-4" style="background-color: #09090B; border-top: 1px solid #27272C;">
+<!-- Translate -->
+<button class="flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform duration-150 bg-transparent border-none cursor-pointer" style="color: #85858E;" type="button">
+<span class="material-symbols-outlined text-[22px]">translate</span>
+<span class="font-dm text-[11px] font-medium">Translate</span>
+</button>
+<!-- History -->
+<button class="flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform duration-150 bg-transparent border-none cursor-pointer" style="color: #85858E;" type="button">
+<span class="material-symbols-outlined text-[22px]">history</span>
+<span class="font-dm text-[11px] font-medium">History</span>
+</button>
+<!-- Settings (Active) -->
+<button aria-current="page" class="flex flex-col items-center justify-center gap-0.5 active:scale-95 transition-transform duration-150 bg-transparent border-none cursor-pointer" type="button">
+<span class="material-symbols-outlined text-[22px]" style="color: #F25C2A;">settings</span>
+<span class="w-[4px] h-[4px] rounded-full" style="background-color: #F25C2A;"></span>
+<span class="font-dm text-[11px] font-medium" style="color: #F5F4F0;">Settings</span>
+</button>
+</nav>
+</main>
+<script>
+    // Segmented keycap selection
+    document.querySelectorAll('.keycap-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const group = btn.getAttribute('data-group');
+        document.querySelectorAll(`.keycap-btn[data-group="${group}"]`).forEach((b) => {
+          b.classList.remove('active');
+        });
+        btn.classList.add('active');
+      });
+    });
+
+    // Hardware toggle switches
+    document.querySelectorAll('.hw-toggle').forEach((toggle) => {
+      toggle.addEventListener('click', () => {
+        const isChecked = toggle.getAttribute('aria-checked') === 'true';
+        toggle.setAttribute('aria-checked', String(!isChecked));
+      });
+    });
+
+    // Preview voice tactile feedback
+    const previewBtn = document.getElementById('preview-voice-btn');
+    if (previewBtn) {
+      previewBtn.addEventListener('click', () => {
+        previewBtn.style.borderColor = '#F25C2A';
+        previewBtn.style.color = '#F25C2A';
+        setTimeout(() => {
+          previewBtn.style.borderColor = '#27272C';
+          previewBtn.style.color = '#F5F4F0';
+        }, 320);
+      });
+    }
+  </script>
+</body></html>

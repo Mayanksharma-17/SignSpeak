@@ -1,0 +1,118 @@
+{
+  "schema_version": 2,
+  "vocabulary_note": "Curated multi-sign SOV phrases built exclusively from real model classes in models/labels.json + Quick Speak tiles.",
+  "phrases": [
+    {
+      "id": "hello_howareyou",
+      "gloss": ["hello", "howareyou"],
+      "ta": "வணக்கம், நீங்கள் எப்படி இருக்கிறீர்கள்?",
+      "en": "Hello, how are you?",
+      "category": "daily",
+      "quick_speak": true
+    },
+    {
+      "id": "i_am_deaf",
+      "gloss": ["i", "deaf"],
+      "ta": "நான் காது கேளாதவர்.",
+      "en": "I am Deaf.",
+      "category": "daily",
+      "quick_speak": true
+    },
+    {
+      "id": "i_sick",
+      "gloss": ["i", "sick"],
+      "ta": "எனக்கு உடம்பு சரியில்லை.",
+      "en": "I am feeling sick.",
+      "category": "medical",
+      "quick_speak": true
+    },
+    {
+      "id": "doctor_sick",
+      "gloss": ["doctor"],
+      "ta": "மருத்துவர் வேண்டும்.",
+      "en": "I need a doctor.",
+      "category": "medical",
+      "quick_speak": true
+    },
+    {
+      "id": "hospital_location",
+      "gloss": ["hospital", "location"],
+      "ta": "மருத்துவமனை எங்கே உள்ளது?",
+      "en": "Where is the hospital?",
+      "category": "medical",
+      "quick_speak": false
+    },
+    {
+      "id": "i_hospital",
+      "gloss": ["i", "hospital"],
+      "ta": "என்னை மருத்துவமனைக்கு அழைத்துச் செல்லுங்கள்.",
+      "en": "Please take me to the hospital.",
+      "category": "medical",
+      "quick_speak": false
+    },
+    {
+      "id": "medicine_location",
+      "gloss": ["medicine", "location"],
+      "ta": "மருந்து எங்கே கிடைக்கும்?",
+      "en": "Where can I get medicine?",
+      "category": "medical",
+      "quick_speak": false
+    },
+    {
+      "id": "i_cold",
+      "gloss": ["i", "cold"],
+      "ta": "எனக்குச் சளி பிடித்துள்ளது.",
+      "en": "I have a cold.",
+      "category": "medical",
+      "quick_speak": false
+    },
+    {
+      "id": "trainstation_location",
+      "gloss": ["trainstation", "location"],
+      "ta": "ரயில் நிலையம் எங்கே உள்ளது?",
+      "en": "Where is the train station?",
+      "category": "transit",
+      "quick_speak": false
+    },
+    {
+      "id": "trainticket_price",
+      "gloss": ["trainticket", "price"],
+      "ta": "ரயில் டிக்கெட் விலை என்ன?",
+      "en": "What is the train ticket price?",
+      "category": "transit",
+      "quick_speak": false
+    },
+    {
+      "id": "police_location",
+      "gloss": ["police", "location"],
+      "ta": "காவல் நிலையம் எங்கே உள்ளது?",
+      "en": "Where is the police station?",
+      "category": "emergency",
+      "quick_speak": false
+    },
+    {
+      "id": "good_morning",
+      "gloss": ["goodmorning"],
+      "ta": "காலை வணக்கம்.",
+      "en": "Good morning.",
+      "category": "daily",
+      "quick_speak": false
+    },
+    {
+      "id": "hello_water",
+      "gloss": ["hello", "i", "water", "need"],
+      "ta": "வணக்கம், எனக்குத் தண்ணீர் வேண்டும்.",
+      "en": "Hello, I need water.",
+      "category": "daily",
+      "quick_speak": false
+    },
+    {
+      "id": "thank_you",
+      "gloss": ["thankyou"],
+      "ta": "நன்றி, உதவிக்கு மிக்க நன்றி.",
+      "en": "Thank you very much.",
+      "category": "daily",
+      "quick_speak": false
+    }
+  ]
+}

@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>SignSpeak — History &amp; Saved Phrases</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&amp;family=JetBrains+Mono:wght@400;500;700&amp;family=Noto+Sans+Tamil:wght@400;500;600&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#F25C2A",
+            "background-light": "#f8f6f5",
+            "background-dark": "#221410",
+          },
+          fontFamily: {
+            "display": ["Public Sans"]
+          },
+          borderRadius: {"DEFAULT": "0.5rem", "lg": "1rem", "xl": "1.5rem", "full": "9999px"},
+        },
+      },
+    }
+  </script>
+<style>
+    :root {
+      --canvas: #09090B;
+      --surface: #111113;
+      --keycap: #1A1A1E;
+      --hairline: #27272C;
+      --active-border: #3D3D45;
+      --ink-primary: #F5F4F0;
+      --ink-secondary: #9A9AA2;
+      --ink-tertiary: #85858E;
+      --vermilion: #F25C2A;
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #09090B;
+      color: #F5F4F0;
+      font-family: 'DM Sans', sans-serif;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-space {
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    .font-dm {
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .font-tamil {
+      font-family: 'Noto Sans Tamil', sans-serif;
+      line-height: 1.4;
+    }
+
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-[#09090B] text-[#F5F4F0] min-h-screen flex justify-center">
+<!-- 390x844 Mobile App Frame -->
+<div class="w-full max-w-[390px] min-h-[844px] bg-[#09090B] flex flex-col relative pb-[68px]">
+<!-- 1. Header Row (56px height, 16px horizontal padding) -->
+<header class="h-[56px] px-4 flex items-center justify-between bg-[#09090B] shrink-0">
+<h1 class="font-space text-[28px] font-bold tracking-[-0.03em] text-[#F5F4F0] leading-none">
+        History
+      </h1>
+<div class="h-[26px] px-2.5 rounded-full bg-[#111113] border border-[#27272C] flex items-center justify-center">
+<span class="font-mono-tech text-[11px] font-medium text-[#85858E] tracking-[0.04em]">
+          14 SAVED
+        </span>
+</div>
+</header>
+<!-- 2. Primary Segmented Switch (42px tall, full-width #111113, 1px #27272C, 10px radius) -->
+<div class="px-4 pt-1 pb-3 shrink-0">
+<div aria-label="History view" class="h-[42px] w-full bg-[#111113] border border-[#27272C] rounded-[10px] p-1 flex items-center gap-1" role="tablist">
+<button aria-selected="true" class="flex-1 h-full rounded-[7px] bg-[#1A1A1E] border border-[#3D3D45] text-[#F5F4F0] font-dm text-[14px] font-medium transition-colors duration-150 active:scale-[0.99]" id="tab-recent" onclick="switchSegment('recent')" role="tab" type="button">
+          Recent
+        </button>
+<button aria-selected="false" class="flex-1 h-full rounded-[7px] bg-transparent border border-transparent text-[#85858E] font-dm text-[14px] font-medium transition-colors duration-150 active:scale-[0.99]" id="tab-saved" onclick="switchSegment('saved')" role="tab" type="button">
+          Saved
+        </button>
+</div>
+</div>
+<!-- 3. Compact Filter Chips Row (8px gap, horizontal) -->
+<div class="px-4 pb-3 shrink-0">
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar" id="filter-chips">
+<button class="filter-chip h-[30px] rounded-[10px] bg-primary text-[#09090B] border border-primary font-mono-tech text-[11px] font-bold tracking-[0.04em] shrink-0 active:scale-95 transition-transform duration-150 px-2.5" data-filter="all" onclick="setFilter('all')" type="button">
+          All
+        </button>
+<button class="filter-chip h-[30px] rounded-[10px] bg-[#111113] text-[#9A9AA2] border border-[#27272C] font-mono-tech text-[11px] font-medium tracking-[0.04em] shrink-0 active:scale-95 transition-transform duration-150 px-2.5" data-filter="en" onclick="setFilter('en')" type="button">EN</button>
+<button class="filter-chip h-[30px] rounded-[10px] bg-[#111113] text-[#9A9AA2] border border-[#27272C] font-tamil text-[12px] font-medium shrink-0 active:scale-95 transition-transform duration-150 px-2.5" data-filter="ta" onclick="setFilter('ta')" type="button">
+          தமிழ்
+        </button>
+<button class="filter-chip h-[30px] rounded-[10px] bg-[#111113] text-[#9A9AA2] border border-[#27272C] font-mono-tech text-[11px] font-medium tracking-[0.04em] shrink-0 active:scale-95 transition-transform duration-150 px-2.5" data-filter="medical" onclick="setFilter('medical')" type="button">
+          Medical
+        </button>
+<button class="filter-chip h-[30px] rounded-[10px] bg-[#111113] text-[#9A9AA2] border border-[#27272C] font-mono-tech text-[11px] font-medium tracking-[0.04em] shrink-0 active:scale-95 transition-transform duration-150 px-2.5" data-filter="transit" onclick="setFilter('transit')" type="button">
+          Transit
+        </button>
+</div>
+</div>
+<!-- 4. Chronological Editorial Ledger (flat #09090B, crisp 1px #27272C horizontal row dividers ONLY) -->
+<main class="flex-1 bg-[#09090B] px-4 overflow-y-auto no-scrollbar">
+<!-- Section: TODAY -->
+<section class="ledger-section" data-section="today">
+<div class="pt-2 pb-2 border-b border-[#27272C]">
+<span class="font-mono-tech text-[10px] font-medium text-[#85858E] tracking-[0.08em]">
+            TODAY
+          </span>
+</div>
+<!-- Row 1 -->
+<div class="ledger-row py-3.5 border-b border-[#27272C] flex items-center justify-between gap-3" data-category="general" data-lang="en" data-saved="true">
+<div class="min-w-0 flex-1">
+<p class="font-dm text-[16px] font-medium text-[#F5F4F0] leading-[1.35]">
+              Hello, I need water.
+            </p>
+<div class="mt-1 flex items-center gap-1.5">
+<span class="font-mono-tech text-[11px] font-medium text-[#85858E] tracking-[0.04em]">
+                09:42 · EN
+              </span>
+<svg aria-hidden="true" class="shrink-0" fill="#F25C2A" height="13" viewbox="0 0 24 24" width="13"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"></path></svg>
+</div>
+</div>
+<button aria-label="Replay audio" class="w-10 h-10 rounded-full bg-[#1A1A1E] border border-[#27272C] flex items-center justify-center shrink-0 text-[#F5F4F0] active:scale-95 transition-all duration-150" onclick="replayPhrase(this)" type="button">
+<svg aria-hidden="true" class="shrink-0" fill="#F25C2A" height="13" viewbox="0 0 24 24" width="13"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"></path></svg>
+</button>
+</div>
+<!-- Row 2 -->
+<div class="ledger-row py-3.5 border-b border-[#27272C] flex items-center justify-between gap-3" data-category="medical" data-lang="ta" data-saved="false">
+<div class="min-w-0 flex-1">
+<p class="font-tamil text-[15px] font-medium text-[#F5F4F0]">
+              மருத்துவமனை எங்கே உள்ளது?
+            </p>
+<div class="mt-1 flex items-center gap-1.5">
+<span class="font-mono-tech text-[11px] font-medium text-[#85858E] tracking-[0.04em]">
+                09:15 · TA · MEDICAL
+              </span>
+</div>
+</div>
+<button aria-label="Replay audio" class="w-10 h-10 rounded-full bg-[#1A1A1E] border border-[#27272C] flex items-center justify-center shrink-0 text-[#F5F4F0] active:scale-95 transition-all duration-150" onclick="replayPhrase(this)" type="button">
+<span class="material-symbols-outlined text-[19px]">volume_up</span>
+</button>
+</div>
+<!-- Row 3 -->
+<div class="ledger-row py-3.5 border-b border-[#27272C] flex items-center justify-between gap-3" data-category="transit" data-lang="en" data-saved="false">
+<div class="min-w-0 flex-1">
+<p class="font-dm text-[15px] font-medium text-[#F5F4F0] leading-[1.35]">
+              Could you direct me to the ticket counter?
+            </p>
+<div class="mt-1 flex items-center gap-1.5">
+<span class="font-mono-tech text-[11px] font-medium text-[#85858E] tracking-[0.04em]">
+                08:11 · EN · TRANSIT
+              </span>
+</div>
+</div>
+<button aria-label="Replay audio" class="w-10 h-10 rounded-full bg-[#1A1A1E] border border-[#27272C] flex items-center justify-center shrink-0 text-[#F5F4F0] active:scale-95 transition-all duration-150" onclick="replayPhrase(this)" type="button">
+<span class="material-symbols-outlined text-[19px]">volume_up</span>
+</button>
+</div>
+</section>
+<!-- Section: YESTERDAY -->
+<section class="ledger-section" data-section="yesterday">
+<div class="pt-5 pb-2 border-b border-[#27272C]">
+<span class="font-mono-tech text-[10px] font-medium text-[#85858E] tracking-[0.08em]">
+            YESTERDAY
+          </span>
+</div>
+<!-- Row 4 -->
+<div class="ledger-row py-3.5 border-b border-[#27272C] flex items-center justify-between gap-3" data-category="general" data-lang="en" data-saved="true">
+<div class="min-w-0 flex-1">
+<p class="font-dm text-[15px] font-medium text-[#F5F4F0] leading-[1.35]">
+              Please write it down slowly.
+            </p>
+<div class="mt-1 flex items-center gap-1.5">
+<span class="font-mono-tech text-[11px] font-medium text-[#85858E] tracking-[0.04em]">
+                19:24 · EN
+              </span>
+<svg aria-hidden="true" class="shrink-0" fill="#F25C2A" height="13" viewbox="0 0 24 24" width="13"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"></path></svg>
+</div>
+</div>
+<button aria-label="Replay audio" class="w-10 h-10 rounded-full bg-[#1A1A1E] border border-[#27272C] flex items-center justify-center shrink-0 text-[#F5F4F0] active:scale-95 transition-all duration-150" onclick="replayPhrase(this)" type="button">
+<svg aria-hidden="true" class="shrink-0" fill="#F25C2A" height="13" viewbox="0 0 24 24" width="13"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"></path></svg>
+</button>
+</div>
+<!-- Row 5 -->
+<div class="ledger-row py-3.5 border-b border-[#27272C] flex items-center justify-between gap-3" data-category="general" data-lang="ta" data-saved="false">
+<div class="min-w-0 flex-1">
+<p class="font-tamil text-[15px] font-medium text-[#F5F4F0]">
+              நன்றி, உதவிக்கு மிக்க நன்றி.
+            </p>
+<div class="mt-1 flex items-center gap-1.5">
+<span class="font-mono-tech text-[11px] font-medium text-[#85858E] tracking-[0.04em]">
+                16:08 · TA
+              </span>
+</div>
+</div>
+<button aria-label="Replay audio" class="w-10 h-10 rounded-full bg-[#1A1A1E] border border-[#27272C] flex items-center justify-center shrink-0 text-[#F5F4F0] active:scale-95 transition-all duration-150" onclick="replayPhrase(this)" type="button">
+<span class="material-symbols-outlined text-[19px]">volume_up</span>
+</button>
+</div>
+<!-- Row 6 -->
+<div class="ledger-row py-3.5 border-b border-[#27272C] flex items-center justify-between gap-3" data-category="medical" data-lang="en" data-saved="false">
+<div class="min-w-0 flex-1">
+<p class="font-dm text-[15px] font-medium text-[#F5F4F0] leading-[1.35]">
+              I have a fever since yesterday.
+            </p>
+<div class="mt-1 flex items-center gap-1.5">
+<span class="font-mono-tech text-[11px] font-medium text-[#85858E] tracking-[0.04em]">
+                11:30 · EN · MEDICAL
+              </span>
+</div>
+</div>
+<button aria-label="Replay audio" class="w-10 h-10 rounded-full bg-[#1A1A1E] border border-[#27272C] flex items-center justify-center shrink-0 text-[#F5F4F0] active:scale-95 transition-all duration-150" onclick="replayPhrase(this)" type="button">
+<span class="material-symbols-outlined text-[19px]">volume_up</span>
+</button>
+</div>
+</section>
+</main>
+<!-- 5. Bottom Navigation Bar (68px tall, #09090B solid with 1px #27272C top hairline) -->
+<nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] h-[68px] bg-[#09090B] border-t border-[#27272C] z-50 flex justify-around items-center px-4">
+<a class="flex flex-col items-center justify-center gap-1 text-[#85858E] active:scale-95 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined text-[22px]">translate</span>
+<span class="font-dm text-[12px] font-medium">Translate</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-0.5 text-[#F5F4F0] active:scale-95 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined text-[22px] text-primary">history</span>
+<span class="w-1 h-1 rounded-full bg-primary"></span>
+<span class="font-dm text-[12px] font-medium text-[#F5F4F0]">History</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-1 text-[#85858E] active:scale-95 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined text-[22px]">settings</span>
+<span class="font-dm text-[12px] font-medium">Settings</span>
+</a>
+</nav>
+</div>
+<script>
+    let currentSegment = 'recent';
+    let currentFilter = 'all';
+
+    function switchSegment(segment) {
+      currentSegment = segment;
+      const recentBtn = document.getElementById('tab-recent');
+      const savedBtn = document.getElementById('tab-saved');
+
+      if (segment === 'recent') {
+        recentBtn.className = 'flex-1 h-full rounded-[7px] bg-[#1A1A1E] border border-[#3D3D45] text-[#F5F4F0] font-dm text-[14px] font-medium transition-colors duration-150 active:scale-[0.99]';
+        savedBtn.className = 'flex-1 h-full rounded-[7px] bg-transparent border border-transparent text-[#85858E] font-dm text-[14px] font-medium transition-colors duration-150 active:scale-[0.99]';
+        recentBtn.setAttribute('aria-selected', 'true');
+        savedBtn.setAttribute('aria-selected', 'false');
+      } else {
+        savedBtn.className = 'flex-1 h-full rounded-[7px] bg-[#1A1A1E] border border-[#3D3D45] text-[#F5F4F0] font-dm text-[14px] font-medium transition-colors duration-150 active:scale-[0.99]';
+        recentBtn.className = 'flex-1 h-full rounded-[7px] bg-transparent border border-transparent text-[#85858E] font-dm text-[14px] font-medium transition-colors duration-150 active:scale-[0.99]';
+        savedBtn.setAttribute('aria-selected', 'true');
+        recentBtn.setAttribute('aria-selected', 'false');
+      }
+      applyFilters();
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      const chips = document.querySelectorAll('.filter-chip');
+      chips.forEach(chip => {
+        const isTamil = chip.dataset.filter === 'ta';
+        const fontClass = isTamil ? 'font-tamil text-[12px]' : 'font-mono-tech text-[11px] tracking-[0.04em]';
+        if (chip.dataset.filter === filter) {
+          chip.className = `filter-chip h-[30px] px-3 rounded-[10px] bg-primary text-[#09090B] border border-primary ${fontClass} font-bold shrink-0 active:scale-95 transition-transform duration-150`;
+        } else {
+          chip.className = `filter-chip h-[30px] px-3 rounded-[10px] bg-[#111113] text-[#9A9AA2] border border-[#27272C] ${fontClass} font-medium shrink-0 active:scale-95 transition-transform duration-150`;
+        }
+      });
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const rows = document.querySelectorAll('.ledger-row');
+      rows.forEach(row => {
+        const matchesSegment = currentSegment === 'recent' || row.dataset.saved === 'true';
+        const matchesFilter =
+          currentFilter === 'all' ||
+          row.dataset.lang === currentFilter ||
+          row.dataset.category === currentFilter;
+
+        row.style.display = (matchesSegment && matchesFilter) ? 'flex' : 'none';
+      });
+
+      document.querySelectorAll('.ledger-section').forEach(section => {
+        const visibleRows = Array.from(section.querySelectorAll('.ledger-row')).some(r => r.style.display !== 'none');
+        section.style.display = visibleRows ? 'block' : 'none';
+      });
+    }
+
+    function replayPhrase(btn) {
+      btn.classList.add('border-primary', 'text-primary');
+      setTimeout(() => {
+        btn.classList.remove('border-primary', 'text-primary');
+      }, 450);
+    }
+  </script>
+</body></html>

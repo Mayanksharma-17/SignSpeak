@@ -1,0 +1,118 @@
+{
+  "default_primary": "ta",
+  "default_secondary": "en",
+  "strings": {
+    "app_tagline": {
+      "ta": "உங்கள் கைகள். அவர்களின் மொழி.",
+      "en": "Your hands. Their language."
+    },
+    "offline_badge": {
+      "ta": "இணையம் இல்லை",
+      "en": "OFFLINE"
+    },
+    "start_camera": {
+      "ta": "கேமராவைத் தொடங்கு",
+      "en": "Start Live Camera"
+    },
+    "speak": {
+      "ta": "பேசு",
+      "en": "Speak"
+    },
+    "flip_listener": {
+      "ta": "180° திருப்பு",
+      "en": "Flip 180°"
+    },
+    "choose_primary_language": {
+      "ta": "உங்கள் முதன்மை மொழியைத் தேர்வு செய்க",
+      "en": "Choose your primary language"
+    },
+    "sign_in": {
+      "ta": "உள்நுழைக",
+      "en": "Sign in"
+    },
+    "sign_up": {
+      "ta": "கணக்கை உருவாக்கு",
+      "en": "Create account"
+    },
+    "theme_dark": {
+      "ta": "இருண்ட பயன்முறை",
+      "en": "Dark Mode (Obsidian Signal)"
+    },
+    "theme_light": {
+      "ta": "வெளிச்ச பயன்முறை",
+      "en": "Light Mode (Daylight Paper)"
+    },
+    "nav_translate": {
+      "ta": "மொழிபெயர்",
+      "en": "Translate"
+    },
+    "nav_history": {
+      "ta": "வரலாறு",
+      "en": "History"
+    },
+    "nav_settings": {
+      "ta": "அமைப்புகள்",
+      "en": "Settings"
+    },
+    "help_button": {
+      "ta": "உதவி",
+      "en": "HELP"
+    },
+    "help_hold_hint": {
+      "ta": "அனுப்ப அழுத்திப் பிடிக்கவும்",
+      "en": "Hold to alert guardian"
+    },
+    "guardian_name": {
+      "ta": "பாதுகாவலர் பெயர்",
+      "en": "Guardian name"
+    },
+    "guardian_phone": {
+      "ta": "பாதுகாவலர் கைபேசி எண்",
+      "en": "Guardian phone number"
+    },
+    "bystander_help_title": {
+      "ta": "நான் காது கேளாதவர் — உதவி தேவை",
+      "en": "I am Deaf — Please help me"
+    },
+    "alert_sos_body": {
+      "ta": "அவசரம்! {user} உதவி கோரியுள்ளார் — ஆபத்தில் இருக்கலாம். உடனே தொடர்பு கொள்ளவும்.",
+      "en": "EMERGENCY! {user} has called for help and may be in danger. Please contact them immediately."
+    },
+    "perm_title": {
+      "ta": "அனுமதிகளை அமைக்கவும்",
+      "en": "Allow app permissions"
+    },
+    "perm_camera": {
+      "ta": "சைகைகளைப் படிக்க கேமரா",
+      "en": "Camera — read hand signs"
+    },
+    "perm_sms": {
+      "ta": "பாதுகாவலருக்கு தானாக SMS அனுப்ப",
+      "en": "SMS — alert guardian offline"
+    },
+    "perm_location": {
+      "ta": "அவசர SMS-ல் இருப்பிடத்தைச் சேர்க்க",
+      "en": "Location — attach map link to SOS"
+    },
+    "perm_mic": {
+      "ta": "பேச்சை உரையாக மாற்ற (விருப்பம்)",
+      "en": "Microphone — optional speech input"
+    },
+    "perm_continue": {
+      "ta": "தொடர்க",
+      "en": "Continue"
+    },
+    "alert_location_label": {
+      "ta": "இருப்பிடம்",
+      "en": "Location"
+    },
+    "alert_location_last_known": {
+      "ta": "கடைசி இருப்பிடம்",
+      "en": "Last known location"
+    },
+    "alert_location_unavailable": {
+      "ta": "இருப்பிடம் கிடைக்கவில்லை",
+      "en": "Location unavailable"
+    }
+  }
+}

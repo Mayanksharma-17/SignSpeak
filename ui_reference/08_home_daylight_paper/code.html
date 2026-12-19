@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>SignSpeak — Daylight Paper</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Noto+Sans+Tamil:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-fixed-variant": "#005138",
+            "secondary-fixed-dim": "#7cd9ae",
+            "on-primary": "#ffffff",
+            "surface-bright": "#fcf8fb",
+            "error": "#ba1a1a",
+            "on-tertiary-container": "#fdfcff",
+            "inverse-surface": "#313032",
+            "surface": "#fcf8fb",
+            "on-secondary-fixed": "#002114",
+            "surface-container": "#f0edf0",
+            "on-error-container": "#93000a",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "inverse-primary": "#ffb4a2",
+            "on-background": "#1b1b1d",
+            "primary-container": "#d63c10",
+            "secondary-container": "#95f2c6",
+            "on-primary-fixed": "#3c0800",
+            "error-container": "#ffdad6",
+            "background": "#fcf8fb",
+            "surface-variant": "#e5e1e4",
+            "on-tertiary-fixed-variant": "#004882",
+            "secondary": "#006c4b",
+            "tertiary-fixed": "#d3e4ff",
+            "on-surface": "#1b1b1d",
+            "primary-fixed-dim": "#ffb4a2",
+            "surface-container-high": "#eae7ea",
+            "outline": "#8f7068",
+            "inverse-on-surface": "#f3f0f2",
+            "on-surface-variant": "#5b403a",
+            "tertiary": "#005da6",
+            "surface-container-low": "#f6f3f5",
+            "on-primary-container": "#fffbff",
+            "surface-dim": "#dcd9dc",
+            "outline-variant": "#e4beb5",
+            "on-secondary": "#ffffff",
+            "tertiary-fixed-dim": "#a3c9ff",
+            "surface-tint": "#b32a00",
+            "primary-fixed": "#ffdbd2",
+            "on-error": "#ffffff",
+            "on-secondary-container": "#00714e",
+            "primary": "#af2900",
+            "on-tertiary-fixed": "#001c38",
+            "on-primary-fixed-variant": "#891e00",
+            "tertiary-container": "#0076d0",
+            "surface-container-highest": "#e5e1e4",
+            "secondary-fixed": "#98f5c9"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "margin": "1rem",
+            "space-xl": "2rem",
+            "space-lg": "1.5rem",
+            "gutter": "0.75rem"
+          },
+          "fontFamily": {
+            "headline-sm": ["Space Grotesk"],
+            "headline-xl-mobile": ["Space Grotesk"],
+            "headline-xl": ["Space Grotesk"],
+            "body-md": ["DM Sans"],
+            "body-sm": ["DM Sans"],
+            "label-md": ["JetBrains Mono"],
+            "label-lg": ["JetBrains Mono"],
+            "headline-lg": ["Space Grotesk"],
+            "headline-md": ["Space Grotesk"],
+            "body-lg": ["DM Sans"],
+            "label-sm": ["JetBrains Mono"]
+          },
+          "fontSize": {
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-xl-mobile": ["32px", { "lineHeight": "36px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "headline-xl": ["40px", { "lineHeight": "44px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "body-md": ["16px", { "lineHeight": "24px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "label-md": ["11px", { "lineHeight": "14px", "letterSpacing": "0.08em", "fontWeight": "500" }],
+            "label-lg": ["13px", { "lineHeight": "16px", "letterSpacing": "0.08em", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-lg": ["18px", { "lineHeight": "26px", "letterSpacing": "0em", "fontWeight": "500" }],
+            "label-sm": ["10px", { "lineHeight": "12px", "letterSpacing": "0.1em", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    :root {
+      --paper: #F4F2EC;
+      --keycap: #ECE9E0;
+      --keycap-pressed: #D8D4C9;
+      --hairline: #D6D2C7;
+      --ink: #0E0E10;
+      --slate: #52525B;
+      --mono-ink: #666670;
+      --vermilion: #E04318;
+      --vermilion-pressed: #C43812;
+      --jade: #0D7A56;
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--paper);
+      color: var(--ink);
+      font-family: 'DM Sans', 'Noto Sans Tamil', sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    .font-tamil {
+      font-family: 'Noto Sans Tamil', 'DM Sans', sans-serif;
+    }
+
+    .daylight-paper {
+      background-color: var(--paper);
+    }
+
+    .daylight-keycap {
+      background-color: var(--keycap);
+      border: 1px solid var(--hairline);
+    }
+
+    .daylight-keycap:active {
+      background-color: var(--keycap-pressed);
+    }
+
+    .daylight-vermilion {
+      background-color: var(--vermilion);
+      color: var(--paper);
+    }
+
+    .daylight-vermilion:active {
+      background-color: var(--vermilion-pressed);
+    }
+
+    .daylight-hairline-b {
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .daylight-hairline-t {
+      border-top: 1px solid var(--hairline);
+    }
+
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+      user-select: none;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="daylight-paper min-h-screen flex justify-center">
+<div class="w-full max-w-[390px] min-h-[844px] daylight-paper flex flex-col relative pb-[76px]">
+<!-- 1. Top Bar (56px) -->
+<header class="w-full h-14 px-4 flex justify-between items-center daylight-paper">
+<div class="flex items-center gap-2">
+<span aria-hidden="true" class="material-symbols-outlined text-[22px]" style="color: var(--vermilion);">data_array</span>
+<span class="font-headline-sm text-[20px] leading-6 tracking-[-0.02em] font-bold" style="color: var(--ink);">SignSpeak</span>
+</div>
+<div class="daylight-keycap rounded-full px-2.5 py-1 flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full inline-block" style="background-color: var(--jade);"></span>
+<span class="font-label-sm text-label-sm font-semibold" style="color: var(--ink);">OFFLINE</span>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 px-4 flex flex-col gap-5 pt-2">
+<!-- 2. Editorial Hero -->
+<section class="pt-1">
+<h1 class="font-headline-xl-mobile text-[34px] leading-[1.04] tracking-[-0.03em] font-bold" style="color: var(--ink);">
+          Your hands.<br/>Their language.
+        </h1>
+<p class="font-body-sm text-body-sm mt-2" style="color: var(--slate);">
+          Real-time Indian Sign Language to voice. Zero internet.
+        </p>
+</section>
+<!-- 3. Segmented Output Language Toggle -->
+<section aria-label="Output Language">
+<div class="daylight-keycap rounded-[10px] p-1 grid grid-cols-3 gap-1" id="lang-toggle">
+<button class="lang-btn h-9 rounded-[7px] font-body-sm text-body-sm font-medium flex items-center justify-center transition-none" data-lang="en" style="color: var(--slate);" type="button">
+            English
+          </button>
+<button class="lang-btn font-tamil h-9 rounded-[7px] font-body-sm text-body-sm font-medium flex items-center justify-center transition-none" data-lang="ta" style="color: var(--slate);" type="button">
+            தமிழ்
+          </button>
+<button class="lang-btn active h-9 rounded-[7px] font-body-sm text-body-sm font-semibold flex items-center justify-center transition-none" data-lang="both" style="background-color: var(--paper); border: 1px solid var(--ink); color: var(--ink);" type="button">
+            Both
+          </button>
+</div>
+</section>
+<!-- 4. Primary Launch Module (132px tall, 20px radius, solid #E04318, ZERO shadow) -->
+<section>
+<button class="daylight-vermilion w-full h-[132px] rounded-[20px] relative p-4 flex items-end justify-between text-left transition-none" type="button">
+<!-- Viewfinder Corner L-Brackets inset 12px -->
+<span class="absolute top-3 left-3 w-3 h-3 border-t border-l pointer-events-none" style="border-color: var(--paper);"></span>
+<span class="absolute top-3 right-3 w-3 h-3 border-t border-r pointer-events-none" style="border-color: var(--paper);"></span>
+<span class="absolute bottom-3 left-3 w-3 h-3 border-b border-l pointer-events-none" style="border-color: var(--paper);"></span>
+<span class="absolute bottom-3 right-3 w-3 h-3 border-b border-r pointer-events-none" style="border-color: var(--paper);"></span>
+<div class="flex flex-col justify-between h-full py-0.5 pl-1">
+<span class="font-label-sm text-label-sm font-semibold" style="color: var(--paper);">ISL · 2-HAND TRACKING</span>
+<div>
+<div class="font-headline-md text-[24px] leading-7 tracking-[-0.02em] font-bold" style="color: var(--paper);">
+                Start Live Camera
+              </div>
+<div class="font-label-sm text-label-sm mt-1 opacity-90" style="color: var(--paper);">
+                OFFLINE · &lt;20MS C++ ENGINE
+              </div>
+</div>
+</div>
+<div class="w-12 h-12 rounded-full flex items-center justify-center shrink-0 mr-1 mb-0.5" style="background-color: var(--ink);">
+<span class="material-symbols-outlined text-[22px]" style="color: var(--paper);">arrow_forward</span>
+</div>
+</button>
+</section>
+<!-- 5. Quick Speak 2x2 Keycap Grid -->
+<section>
+<div class="flex items-center justify-between mb-2.5">
+<span class="font-label-md text-label-md font-semibold" style="color: var(--mono-ink);">QUICK SPEAK</span>
+<span class="font-label-sm text-label-sm" style="color: var(--mono-ink);">TAP TO PLAY</span>
+</div>
+<div class="grid grid-cols-2 gap-2.5">
+<!-- Tile 1 -->
+<button class="quick-tile daylight-keycap rounded-[14px] p-3.5 min-h-[84px] flex flex-col justify-between text-left transition-none" type="button">
+<div class="flex items-center justify-between w-full">
+<span class="font-label-sm text-label-sm font-semibold" style="color: var(--mono-ink);">EN</span>
+<span class="material-symbols-outlined text-[16px]" style="color: var(--mono-ink);">volume_up</span>
+</div>
+<span class="font-body-md text-[15px] leading-5 font-semibold mt-2" style="color: var(--ink);">I am Deaf</span>
+</button>
+<!-- Tile 2 -->
+<button class="quick-tile daylight-keycap rounded-[14px] p-3.5 min-h-[84px] flex flex-col justify-between text-left transition-none" type="button">
+<div class="flex items-center justify-between w-full">
+<span class="font-label-sm text-label-sm font-semibold" style="color: var(--mono-ink);">EN</span>
+<span class="material-symbols-outlined text-[16px]" style="color: var(--mono-ink);">volume_up</span>
+</div>
+<span class="font-body-md text-[15px] leading-5 font-semibold mt-2" style="color: var(--ink);">Please write it down</span>
+</button>
+<!-- Tile 3 -->
+<button class="quick-tile daylight-keycap rounded-[14px] p-3.5 min-h-[84px] flex flex-col justify-between text-left transition-none" type="button">
+<div class="flex items-center justify-between w-full">
+<span class="font-label-sm text-label-sm font-semibold" style="color: var(--mono-ink);">EN</span>
+<span class="material-symbols-outlined text-[16px]" style="color: var(--mono-ink);">volume_up</span>
+</div>
+<span class="font-body-md text-[15px] leading-5 font-semibold mt-2" style="color: var(--ink);">Need a doctor</span>
+</button>
+<!-- Tile 4 -->
+<button class="quick-tile daylight-keycap rounded-[14px] p-3.5 min-h-[84px] flex flex-col justify-between text-left transition-none" type="button">
+<div class="flex items-center justify-between w-full">
+<span class="font-label-sm text-label-sm font-semibold" style="color: var(--mono-ink);">TA</span>
+<span class="material-symbols-outlined text-[16px]" style="color: var(--mono-ink);">volume_up</span>
+</div>
+<span class="font-tamil font-body-md text-[15px] leading-5 font-semibold mt-2" style="color: var(--ink);">எனக்கு உதவுங்கள்</span>
+</button>
+</div>
+</section>
+<!-- 6. Recent Ledger -->
+<section class="pt-1">
+<div class="flex items-center justify-between mb-2">
+<span class="font-label-md text-label-md font-semibold" style="color: var(--mono-ink);">RECENT</span>
+<a class="font-label-md text-label-md font-semibold" href="#" style="color: var(--vermilion);">All →</a>
+</div>
+<div class="flex flex-col">
+<!-- Row 1 -->
+<div class="py-3 flex items-center justify-between gap-3 daylight-hairline-t daylight-hairline-b">
+<div class="flex flex-col min-w-0">
+<span class="font-body-md text-[15px] leading-5 font-medium truncate" style="color: var(--ink);">Where is the nearest hospital?</span>
+<span class="font-label-sm text-label-sm mt-1" style="color: var(--mono-ink);">09:42 · EN</span>
+</div>
+<button aria-label="Play phrase" class="w-10 h-10 rounded-full daylight-keycap flex items-center justify-center shrink-0 transition-none" type="button">
+<span class="material-symbols-outlined text-[20px]" style="color: var(--ink);">play_arrow</span>
+</button>
+</div>
+<!-- Row 2 -->
+<div class="py-3 flex items-center justify-between gap-3 daylight-hairline-b">
+<div class="flex flex-col min-w-0">
+<span class="font-tamil font-body-md text-[15px] leading-5 font-medium truncate" style="color: var(--ink);">வணக்கம், எனக்குத் தண்ணீர் வேண்டும்.</span>
+<span class="font-label-sm text-label-sm mt-1" style="color: var(--mono-ink);">Yesterday · TA</span>
+</div>
+<button aria-label="Play phrase" class="w-10 h-10 rounded-full daylight-keycap flex items-center justify-center shrink-0 transition-none" type="button">
+<span class="material-symbols-outlined text-[20px]" style="color: var(--ink);">play_arrow</span>
+</button>
+</div>
+</div>
+</section>
+</main>
+<!-- 7. Bottom Nav Bar -->
+<nav aria-label="Main Navigation" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-50 daylight-paper daylight-hairline-t flex justify-around items-center px-2 py-2">
+<!-- Active: Translate -->
+<a class="flex flex-col items-center justify-center min-w-[64px] py-0.5" href="#">
+<span class="material-symbols-outlined text-[22px]" style="color: var(--vermilion);">sign_language</span>
+<span class="w-1 h-1 rounded-full my-0.5" style="background-color: var(--vermilion);"></span>
+<span class="font-label-md text-label-md font-bold" style="color: var(--ink);">Translate</span>
+</a>
+<!-- Inactive: History -->
+<a class="flex flex-col items-center justify-center min-w-[64px] py-0.5" href="#">
+<span class="material-symbols-outlined text-[22px]" style="color: var(--mono-ink);">history</span>
+<span class="w-1 h-1 my-0.5"></span>
+<span class="font-label-md text-label-md" style="color: var(--mono-ink);">History</span>
+</a>
+<!-- Inactive: Settings -->
+<a class="flex flex-col items-center justify-center min-w-[64px] py-0.5" href="#">
+<span class="material-symbols-outlined text-[22px]" style="color: var(--mono-ink);">settings</span>
+<span class="w-1 h-1 my-0.5"></span>
+<span class="font-label-md text-label-md" style="color: var(--mono-ink);">Settings</span>
+</a>
+</nav>
+</div>
+<script>
+    // Segmented Output Language Toggle interaction
+    const langButtons = document.querySelectorAll('.lang-btn');
+    langButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        langButtons.forEach(b => {
+          b.style.backgroundColor = 'transparent';
+          b.style.border = '1px solid transparent';
+          b.style.color = 'var(--slate)';
+          b.classList.remove('font-semibold');
+          b.classList.add('font-medium');
+        });
+        btn.style.backgroundColor = 'var(--paper)';
+        btn.style.border = '1px solid var(--ink)';
+        btn.style.color = 'var(--ink)';
+        btn.classList.remove('font-medium');
+        btn.classList.add('font-semibold');
+      });
+    });
+
+    // Instantaneous tactile feedback for Quick Speak tiles
+    const quickTiles = document.querySelectorAll('.quick-tile');
+    quickTiles.forEach(tile => {
+      tile.addEventListener('click', () => {
+        const icon = tile.querySelector('.material-symbols-outlined');
+        icon.style.color = 'var(--vermilion)';
+        setTimeout(() => {
+          icon.style.color = 'var(--mono-ink)';
+        }, 400);
+      });
+    });
+  </script>
+</body></html>

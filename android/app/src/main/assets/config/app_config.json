@@ -1,0 +1,65 @@
+{
+  "app": {
+    "name": "SignSpeak",
+    "version": "1.0.0"
+  },
+  "storage": {
+    "database_path": "signspeak_local.db",
+    "busy_timeout_ms": 3000
+  },
+  "security": {
+    "min_password_length": 8,
+    "max_password_length": 128,
+    "min_username_length": 3,
+    "max_username_length": 32,
+    "max_failed_attempts": 5,
+    "lockout_seconds": 300,
+    "session_ttl_seconds": 86400,
+    "session_token_bytes": 32,
+    "argon2_opslimit": 2,
+    "argon2_memlimit_kib": 32768
+  },
+  "defaults": {
+    "primary_language": "ta",
+    "secondary_language": "en",
+    "supported_languages": ["ta", "en"],
+    "theme_mode": "dark",
+    "supported_themes": ["dark", "light"],
+    "speech_speed": 1.0,
+    "min_speech_speed": 0.75,
+    "max_speech_speed": 1.5,
+    "dominant_hand": "auto",
+    "auto_speak": true,
+    "haptics": true,
+    "show_bilingual_subtitle": true
+  },
+  "isl": {
+    "phrases_path": "data/isl_phrases.json",
+    "lexicon_path": "data/isl_lexicon_260.json",
+    "i18n_path": "data/i18n.json",
+    "weights_path": "models/isl_gru_weights.bin",
+    "labels_path": "models/labels.json",
+    "sequence_length": 30,
+    "feature_dim": 147,
+    "min_clip_frames": 8,
+    "max_clip_frames": 45,
+    "mirror_selfie_hands": true,
+    "min_confidence": 0.48,
+    "debounce_frames": 3,
+    "max_gloss_sequence": 6,
+    "filter_min_cutoff": 1.2,
+    "filter_beta": 0.02,
+    "filter_d_cutoff": 1.0,
+    "min_landmark_visibility": 0.65
+  },
+  "alerts": {
+    "cooldown_seconds": 60,
+    "hold_duration_ms": 3000,
+    "min_hold_duration_ms": 2000,
+    "max_hold_duration_ms": 4000,
+    "default_country_code": "+91",
+    "emergency_number": "112",
+    "min_guardian_name_length": 2,
+    "max_guardian_name_length": 60
+  }
+}
