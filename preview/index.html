@@ -299,6 +299,33 @@
     border-color: var(--border-hi);
     color: var(--ink);
   }
+  .seg-mini {
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 999px;
+    background: var(--raised);
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .seg-mini button {
+    min-height: 26px;
+    padding: 0 9px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-2);
+    font: 700 11px 'Plus Jakarta Sans', 'Noto Sans Tamil', sans-serif;
+    cursor: pointer;
+    touch-action: manipulation;
+    white-space: nowrap;
+  }
+  .seg-mini button.active {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
 
   .hero-launch {
     width: 100%;
@@ -932,9 +959,15 @@
 
       <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
         <div>
-          <div class="row">
+          <div class="row" style="gap:8px;">
             <span class="section-label">Recognized signs</span>
-            <span class="section-label" id="live-conf" style="color:var(--ok);"></span>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="section-label" id="live-conf" style="color:var(--ok);"></span>
+              <div class="seg-mini" role="group" aria-label="Output language">
+                <button type="button" id="live-lang-ta" onclick="toggleOutputLang('ta')">தமிழ்</button>
+                <button type="button" id="live-lang-en" onclick="toggleOutputLang('en')">EN</button>
+              </div>
+            </div>
           </div>
           <div class="chip-row" id="active-gloss" style="margin:8px 0 12px;min-height:34px;"></div>
           <div style="border-top:1px solid var(--border);padding-top:12px;">
@@ -957,7 +990,10 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
         </button>
         <span class="section-label">Show &amp; Speak</span>
-        <span class="pill-status" id="show-lang">TA + EN</span>
+        <div class="seg-mini" role="group" aria-label="Output language">
+          <button type="button" id="show-lang-ta" onclick="toggleOutputLang('ta')">தமிழ்</button>
+          <button type="button" id="show-lang-en" onclick="toggleOutputLang('en')">EN</button>
+        </div>
       </div>
 
       <div id="show-canvas" style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:12px 0;">
@@ -1280,7 +1316,12 @@ function speak(text, lang) {
   const audio = new Audio(url);
   audio.playbackRate = Math.min(1.5, Math.max(0.75, rate));
   state.ttsAudio = audio;
+  audio.onerror = () => {
+    if (state.ttsAudio === audio) state.ttsAudio = null;
+    speakViaSynthesis(spoken, targetLang, rate);
+  };
   audio.play().catch(() => {
+    if (state.ttsAudio === audio) state.ttsAudio = null;
     speakViaSynthesis(spoken, targetLang, rate);
   });
 }
@@ -1328,8 +1369,14 @@ function applyThemeAndLabels() {
   if (L.perm_mic) document.getElementById("pm-mic-sub").textContent = L.perm_mic;
   if (L.perm_continue) document.getElementById("perm-continue-btn").textContent = L.perm_continue;
 
-  ["lang-ta", "s-ta"].forEach((id) => document.getElementById(id).classList.toggle("active", isTa));
-  ["lang-en", "s-en"].forEach((id) => document.getElementById(id).classList.toggle("active", !isTa));
+  ["lang-ta", "s-ta", "live-lang-ta", "show-lang-ta"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle("active", isTa);
+  });
+  ["lang-en", "s-en", "live-lang-en", "show-lang-en"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle("active", !isTa);
+  });
   document.getElementById("t-dark").classList.toggle("active", p.theme_mode === "dark");
   document.getElementById("t-light").classList.toggle("active", p.theme_mode === "light");
   [0.75, 1, 1.25, 1.5].forEach((v) => document.getElementById(`sp-${v}`).classList.toggle("active", Math.abs(p.speech_speed - v) < 0.01));
@@ -1674,13 +1721,55 @@ async function refreshLabels() {
   applyThemeAndLabels();
 }
 
-async function setLang(lang) { await updatePref({ primary_language: lang }); }
+function renderLiveCaptions() {
+  const s = state.snap || {};
+  const showBi = !state.prefs || state.prefs.show_bilingual_subtitle !== false;
+  const lp = document.getElementById("live-primary");
+  const ls = document.getElementById("live-secondary");
+  if (lp) lp.textContent = s.primary_text || "—";
+  if (ls) ls.textContent = showBi ? (s.secondary_text || "") : "";
+  const sp = document.getElementById("show-primary");
+  const ss = document.getElementById("show-secondary");
+  if (sp) sp.textContent = s.primary_text || "No message yet";
+  if (ss) ss.textContent = showBi ? (s.secondary_text || "") : "";
+}
+
+async function toggleOutputLang(targetLang) {
+  const cur = (state.prefs && state.prefs.primary_language) ? state.prefs.primary_language : "ta";
+  const next = targetLang ? (targetLang === "ta" ? "ta" : "en") : (cur === "ta" ? "en" : "ta");
+  if (next === cur) return;
+
+  if (state.snap && (state.snap.primary_text || state.snap.secondary_text)) {
+    const prevPri = state.snap.primary_text || "";
+    const prevSec = state.snap.secondary_text || "";
+    if (state.snap.primary_lang !== next) {
+      state.snap.primary_text = prevSec;
+      state.snap.secondary_text = prevPri;
+      state.snap.primary_lang = next;
+    }
+    state.lastAutoSpokenText = state.snap.primary_text || "";
+  }
+  if (!state.prefs) state.prefs = { primary_language: next, secondary_language: next === "ta" ? "en" : "ta", theme_mode: "dark" };
+  state.prefs.primary_language = next;
+  state.prefs.secondary_language = next === "ta" ? "en" : "ta";
+  renderLiveCaptions();
+  showToast(next === "ta" ? "Output: தமிழ் (Tamil)" : "Output: English (EN)");
+
+  if (state.token) {
+    await updatePref({ primary_language: next });
+  } else {
+    await refreshLabels();
+  }
+}
+
+async function setLang(lang) { await toggleOutputLang(lang); }
 
 async function updatePref(patch) {
   const r = await rpc({ action: "update_prefs", token: state.token, ...patch });
   if (!r.ok) return;
   state.prefs = r.preferences;
   await refreshLabels();
+  renderLiveCaptions();
 }
 
 function togglePref(key) {
@@ -1719,8 +1808,7 @@ function applyTranslationSnapshot(r) {
   document.getElementById("active-gloss").innerHTML = (r.gloss_tokens || []).map((t, i) =>
     `<span class="chip ${i === r.gloss_tokens.length - 1 ? 'locked' : ''}">${t.toUpperCase()}</span>`
   ).join("");
-  document.getElementById("live-primary").textContent = r.primary_text || "—";
-  document.getElementById("live-secondary").textContent = (state.prefs && state.prefs.show_bilingual_subtitle) ? (r.secondary_text || "") : "";
+  renderLiveCaptions();
 
   // Auto-recite whenever new recognized text arrives (Tamil or English based on user's primary language).
   const autoOn = !state.prefs || state.prefs.auto_speak !== false;
@@ -1917,13 +2005,14 @@ async function resetSentence() {
 }
 
 function speakCurrent() {
-  if (state.snap.primary_text) speak(state.snap.primary_text, state.prefs ? state.prefs.primary_language : "ta");
+  if (state.snap.primary_text) {
+    speak(state.snap.primary_text, state.snap.primary_lang || (state.prefs ? state.prefs.primary_language : "ta"));
+  }
 }
 
 function openShow() {
-  document.getElementById("show-primary").textContent = state.snap.primary_text || "No message yet";
-  document.getElementById("show-secondary").textContent = state.snap.secondary_text || "";
-  document.getElementById("show-lang").textContent = state.prefs.primary_language === "ta" ? "TA + EN" : "EN + TA";
+  renderLiveCaptions();
+  applyThemeAndLabels();
   document.getElementById("show-canvas").classList.remove("flipped");
   state.flipped = false;
   openScreen("show");

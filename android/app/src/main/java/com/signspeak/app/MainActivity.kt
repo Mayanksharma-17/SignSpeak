@@ -604,12 +604,13 @@ class MainActivity : AppCompatActivity() {
             typeface = Typeface.DEFAULT_BOLD
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         topBar.addView(TextView(this).apply {
-            text = if (primaryLang == "ta") "தமிழ் + EN" else "EN + தமிழ்"
-            setTextColor(p.ok)
+            text = if (primaryLang == "ta") "தமிழ் ⇄ EN" else "EN ⇄ தமிழ்"
+            setTextColor(p.accentInk)
             textSize = 11f
             typeface = Typeface.DEFAULT_BOLD
-            setPadding(p.dp(context, 9f), p.dp(context, 4f), p.dp(context, 9f), p.dp(context, 4f))
-            background = p.cardDrawable(context, p.okBg, p.ok, 14f, 1f)
+            setPadding(p.dp(context, 10f), p.dp(context, 5f), p.dp(context, 10f), p.dp(context, 5f))
+            background = p.cardDrawable(context, p.accent, p.accent, 14f, 1f)
+            setOnClickListener { toggleOutputLanguage() }
         })
         outer.addView(topBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
@@ -782,6 +783,10 @@ class MainActivity : AppCompatActivity() {
             setPadding(p.dp(context, 14f), p.dp(context, 14f), p.dp(context, 14f), p.dp(context, 14f))
             background = p.cardDrawable(context, p.surface, p.borderStrong, 16f, 1f)
         }
+        val capHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
         val dbg = TextView(this).apply {
             text = "$modelClasses-class C++20 BiLSTM+LSTM Ready (1-9, A-Z)"
             setTextColor(p.ok)
@@ -789,7 +794,17 @@ class MainActivity : AppCompatActivity() {
             typeface = Typeface.DEFAULT_BOLD
         }
         modelDebugView = dbg
-        capCard.addView(dbg)
+        capHeader.addView(dbg, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        capHeader.addView(TextView(this).apply {
+            text = if (primaryLang == "ta") "தமிழ்" else "EN"
+            setTextColor(p.accentInk)
+            textSize = 11f
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(p.dp(context, 9f), p.dp(context, 4f), p.dp(context, 9f), p.dp(context, 4f))
+            background = p.cardDrawable(context, p.accent, p.accent, 12f, 1f)
+            setOnClickListener { toggleOutputLanguage() }
+        })
+        capCard.addView(capHeader)
 
         val pri = TextView(this).apply {
             text = currentPrimaryCaption.ifBlank {
@@ -1337,13 +1352,29 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
+    private fun toggleOutputLanguage(target: String? = null) {
+        val next = target ?: if (primaryLang == "ta") "en" else "ta"
+        if (next == primaryLang) return
+        updateBackendPref("primary_language", next)
+        toast(if (next == "ta") "Output: தமிழ் (Tamil TTS)" else "Output: English (EN TTS)")
+    }
+
     private fun updateBackendPref(key: String, value: String) {
+        val prevLang = primaryLang
         val r = SignSpeakBridge.call("update_prefs") {
             put("token", token)
             put(key, value)
         }
         if (r.optBoolean("ok", false)) {
             applyPrefsJson(r.getJSONObject("preferences"))
+            if (key == "primary_language" && prevLang != primaryLang &&
+                (currentPrimaryCaption.isNotBlank() || currentSecondaryCaption.isNotBlank())
+            ) {
+                val tmp = currentPrimaryCaption
+                currentPrimaryCaption = currentSecondaryCaption
+                currentSecondaryCaption = tmp
+                lastAutoSpoken = currentPrimaryCaption
+            }
             loadLabels()
             renderWorkspace()
         }
