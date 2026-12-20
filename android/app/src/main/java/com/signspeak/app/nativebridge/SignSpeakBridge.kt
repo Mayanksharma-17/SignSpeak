@@ -55,7 +55,7 @@ object SignSpeakBridge {
 
     private fun syncAssetsIfNeeded(context: Context, baseDir: File) {
         val versionMarker = File(baseDir, ".asset_version")
-        val targetVersion = "2.0.0-lstm35"
+        val targetVersion = "2.1.0-lstm35"
         if (versionMarker.exists() && versionMarker.readText().trim() == targetVersion &&
             File(baseDir, "models/isl_lstm_weights.bin").exists()
         ) {

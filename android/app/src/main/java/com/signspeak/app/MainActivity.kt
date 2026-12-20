@@ -561,6 +561,7 @@ class MainActivity : AppCompatActivity() {
                 val reqPerms = arrayOf(
                     Manifest.permission.CAMERA,
                     Manifest.permission.SEND_SMS,
+                    Manifest.permission.READ_PHONE_STATE,
                     Manifest.permission.ACCESS_FINE_LOCATION,
                     Manifest.permission.ACCESS_COARSE_LOCATION,
                     Manifest.permission.RECORD_AUDIO
@@ -1487,13 +1488,15 @@ class MainActivity : AppCompatActivity() {
         var resolvedPhone = guardianPhone
         var resolvedSms = ""
 
-        col.addView(styledBtn("Open SMS App (Fallback)", true, p).apply {
+        val fallbackBtn = styledBtn("Open SMS App (Fallback)", true, p).apply {
+            visibility = View.GONE
             setOnClickListener {
                 if (resolvedPhone.isNotBlank() && resolvedSms.isNotBlank()) {
                     EmergencyHelper.openSmsComposer(this@MainActivity, resolvedPhone, resolvedSms)
                 }
             }
-        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, p.dp(this, 48f)).apply {
+        }
+        col.addView(fallbackBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, p.dp(this, 48f)).apply {
             topMargin = p.dp(this@MainActivity, 12f)
         })
 
@@ -1549,6 +1552,7 @@ class MainActivity : AppCompatActivity() {
                         mainHandler.post {
                             statusTitle.text = msg
                             statusTitle.setTextColor(if (ok) p.ok else p.danger)
+                            fallbackBtn.visibility = if (ok) View.GONE else View.VISIBLE
                         }
                     }
                 }
