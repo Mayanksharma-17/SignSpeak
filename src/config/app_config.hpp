@@ -39,18 +39,18 @@ struct DefaultsConfig {
 
 struct IslConfig {
   std::string phrases_path = "data/isl_phrases.json";
-  std::string lexicon_path = "data/isl_lexicon_260.json";
+  std::string lexicon_path = "data/isl_lexicon_35.json";
   std::string i18n_path = "data/i18n.json";
-  std::string weights_path = "models/isl_gru_weights.bin";
+  std::string weights_path = "models/isl_lstm_weights.bin";
   std::string labels_path = "models/labels.json";
-  std::size_t sequence_length = 30;
-  std::size_t feature_dim = 147;
-  std::size_t min_clip_frames = 8;
-  std::size_t max_clip_frames = 45;
+  std::size_t sequence_length = 42;
+  std::size_t feature_dim = 3;
+  std::size_t min_clip_frames = 1;
+  std::size_t max_clip_frames = 1;
   bool mirror_selfie_hands = true;
-  float min_confidence = 0.48f;
+  float min_confidence = 0.45f;
   int debounce_frames = 3;
-  std::size_t max_gloss_sequence = 6;
+  std::size_t max_gloss_sequence = 12;
   float filter_min_cutoff = 1.2f;
   float filter_beta = 0.02f;
   float filter_d_cutoff = 1.0f;

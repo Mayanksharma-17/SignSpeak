@@ -8,7 +8,6 @@
 
 #include "alerts/alert_transport.hpp"
 #include "app/signspeak_app.hpp"
-#include "isl/gru_classifier.hpp"
 #include "isl/normalizer.hpp"
 #include "isl/one_euro_filter.hpp"
 #include "security/crypto_utils.hpp"

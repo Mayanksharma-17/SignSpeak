@@ -17,7 +17,7 @@ struct LexiconWord {
 };
 
 /// JSON-driven ISL gloss-sequence buffer, debouncer, and bilingual (ta/en) resolver.
-/// Supports curated SOV sentences (isl_phrases.json) + full 260-sign lexicon (isl_lexicon_260.json).
+/// Supports curated SOV sentences (isl_phrases.json) + full 35-sign lexicon (isl_lexicon_35.json).
 class GlossTranslator {
  public:
   explicit GlossTranslator(const IslConfig& cfg);
